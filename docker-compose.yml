@@ -66,6 +66,23 @@ services:
     volumes:
       - .:/app
 
+  # API local de la camara de vision (Omron) en modo simulado. Contraparte del
+  # erp-gateway para el conector vision_omron. Sin dependencias: solo node.
+  #   docker compose --profile vision up -d vision-gateway
+  vision-gateway:
+    profiles: ["vision"]
+    image: node:20-alpine
+    container_name: orca-vision-gateway
+    working_dir: /app
+    command: node scripts/visionGatewayMock.js
+    environment:
+      - VISION_API_KEY=demo-key
+      - VISION_GATEWAY_PORT=5100
+    ports:
+      - "5100:5100"
+    volumes:
+      - .:/app
+
   db:
     profiles: ["api", "seed"]
     image: postgres:16

@@ -532,3 +532,86 @@ Si la respuesta del sistema viene envuelta (`{ "data": [...] }`), usa
   es una **regla**, no una llamada.
 - Todo evento se valida contra el estándar IES **antes** de entrar al bus: un
   conector jamás mete al log un evento fuera de contrato.
+
+---
+
+## 9. Conector de visión: cámara Omron → `collect_quality_measurements`
+
+Es el mismo patrón que el ERP, con una cámara en lugar de Firebird:
+
+```
+Cámara Omron → API local en planta (solo lectura) → Cloudflare Tunnel
+  → conector vision_omron → VISION_MEASUREMENT_READ
+  → /events/subscriptions/collect_quality_measurements
+  → evalúa contra el plan (PRODUCT_SPEC_UPDATED) → MEASUREMENTS_CAPTURED → SPC / Cpk
+```
+
+La tool **no** lee la cámara ni la API de planta. La medición viaja **dentro**
+del evento (sin `data_reference` hacia la planta), por la misma razón que en §1:
+si la planta se cae, SPC sigue con lo que ya entró y el log conserva la evidencia.
+
+### Contrato de la API local (lo que planta tiene que implementar)
+
+`scripts/visionGatewayMock.js` es la implementación de referencia.
+
+| Ruta | Auth | Respuesta |
+|---|---|---|
+| `GET /health` | — | 200 si el proceso vive |
+| `GET /ready` | — | 200 si puede leer su almacenamiento |
+| `GET /api/measurements?desde_id=N&limit=L` | `X-API-Key` | **array plano** con `reading_id > N`, ascendente, máximo `L` (tope 500) |
+
+`reading_id` es un **entero monotónico de ingesta**, no un timestamp: una lectura
+que llega tarde con reloj atrasado igual recibe un id mayor y no se pierde.
+
+### `VISION_MEASUREMENT_READ` (una lectura = una característica = un evento)
+
+```json
+{
+  "event": { "type": "VISION_MEASUREMENT_READ", "category": "quality", "severity": "low" },
+  "asset": { "asset_id": "omron-cam-01", "asset_type": "vision", "plant_id": "plant_01" },
+  "data": {
+    "reading_id": 1001,
+    "device_id": "OMRON_001",
+    "characteristic_id": "CHAR-DIAM-01",
+    "value": 10.015,
+    "unit": "mm",
+    "status": "ok",
+    "measured_at": "2026-11-27T15:04:05.000Z",
+    "part_id": "PART-001",
+    "lot_id": "LOT-001",
+    "instrument_type_id": "VISION_OMRON_FH"
+  }
+}
+```
+
+- `status: "failed"` → `value: null`. El conector la publica igual (queda la evidencia); la tool la audita y no publica medición.
+- `part_id` y `lot_id` son **obligatorios**. La cámara no los conoce: los adjunta la API local desde la configuración de la estación o la orden de producción. Si una lectura llega sin ellos, el conector la publica tal cual y `collect_quality_measurements` la manda a cuarentena individual.
+- `instrument_type_id` es **opcional** y se **omite** (no viaja como `null`) cuando la API no lo manda.
+- La traducción `Measure1/Measure2 → characteristic_id` la hace la API local, nunca la tool.
+- `event_id` = hash de `vision_omron` + `mediciones` + `reading_id`: releer el mismo id sale como duplicado.
+
+### Probarlo en local
+
+```bash
+# 1) API de la cámara simulada (terminal 1) — o: docker compose --profile vision up -d vision-gateway
+VISION_API_KEY=demo-key npm run vision:mock
+
+# 2) Ver los eventos que se publicarían, sin publicarlos
+VISION_GATEWAY_URL=http://localhost:5100 VISION_GATEWAY_KEY=demo-key \
+  node scripts/erpSync.js vision_omron --dry
+
+# 3) Publicarlos de verdad y leerlos como los lee la tool
+VISION_GATEWAY_URL=http://localhost:5100 VISION_GATEWAY_KEY=demo-key \
+  node scripts/erpSync.js vision_omron
+curl -H "x-api-key: $API_KEY" \
+  "localhost:3000/api/v1/events/subscriptions/collect_quality_measurements?since_seq=0&limit=100"
+```
+
+Variables del mock para forzar casos: `VISION_MOCK_RATE_PER_MIN` (lecturas por
+minuto), `VISION_MOCK_FAIL_EVERY` (1 de cada N con `status: "failed"`) y
+`VISION_MOCK_INVALID_EVERY` (1 de cada N **sin** `part_id`, para probar la cuarentena).
+
+El conector viene con `enabled: false` hasta que exista la API real en planta.
+Para activarlo en Railway: `VISION_GATEWAY_URL=https://<host del túnel>`,
+`VISION_GATEWAY_KEY` y el mismo service token de Cloudflare Access que el ERP. Después
+se cambia `enabled` a `true`.
