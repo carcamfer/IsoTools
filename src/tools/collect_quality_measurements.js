@@ -5,7 +5,7 @@ export const meta = {
   name: 'Captura de Mediciones de Calidad',
   version: '1.0.0',
   category: 'quality',
-  consumes: ['PRODUCT_SPEC_UPDATED'],
+  consumes: ['PRODUCT_SPEC_UPDATED', 'VISION_MEASUREMENT_READ'],
   produces: ['MEASUREMENTS_CAPTURED']
 };
 

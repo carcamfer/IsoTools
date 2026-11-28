@@ -6328,7 +6328,8 @@
       "MEASUREMENTS_CAPTURED"
     ],
     "consumes": [
-      "PRODUCT_SPEC_UPDATED"
+      "PRODUCT_SPEC_UPDATED",
+      "VISION_MEASUREMENT_READ"
     ]
   },
   {

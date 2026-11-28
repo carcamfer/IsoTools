@@ -7,9 +7,13 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import config from '../config.js';
 
+// El fallback a ERP_GATEWAY_URL es solo para conectores que no declaran su
+// propia variable: uno que declara `baseUrlEnv` (p.ej. VISION_GATEWAY_URL) y no
+// la tiene definida debe fallar claro, no irse a sondear el gateway del ERP.
 function baseUrlOf (source) {
   const fromEnv = source.baseUrlEnv ? process.env[source.baseUrlEnv] : null;
-  const url = fromEnv || source.baseUrl || config.connectors.defaultGatewayUrl;
+  const fallback = source.baseUrlEnv ? null : config.connectors.defaultGatewayUrl;
+  const url = fromEnv || source.baseUrl || fallback;
   if (!url) throw new Error(`sin URL de gateway (define ${source.baseUrlEnv || 'ERP_GATEWAY_URL'})`);
   return url.replace(/\/$/, '');
 }

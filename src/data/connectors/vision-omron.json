@@ -1,0 +1,72 @@
+{
+  "id": "vision_omron",
+  "name": "Vision Omron (API local de la camara en planta)",
+  "description": "Lee las mediciones de la camara Omron via la API local de planta y las publica en Industrial Events como VISION_MEASUREMENT_READ (una lectura = una caracteristica = un evento). Las Tools NO hablan con la camara: collect_quality_measurements las recibe por /events/subscriptions. Deshabilitado hasta que exista la API real en planta; en local se corre a mano con `node scripts/erpSync.js vision_omron` contra `npm run vision:mock`.",
+  "enabled": false,
+  "intervalMs": 15000,
+  "module": {
+    "id": "vision_connector",
+    "version": "1.0.0"
+  },
+  "source": {
+    "type": "http",
+    "baseUrlEnv": "VISION_GATEWAY_URL",
+    "apiKeyEnv": "VISION_GATEWAY_KEY",
+    "apiKeyHeader": "X-API-Key",
+    "timeoutMs": 15000,
+    "headers": {
+      "CF-Access-Client-Id": "$env.CF_ACCESS_CLIENT_ID",
+      "CF-Access-Client-Secret": "$env.CF_ACCESS_CLIENT_SECRET",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    }
+  },
+  "asset": {
+    "asset_id": "omron-cam-01",
+    "asset_type": "vision",
+    "plant_id": "plant_01",
+    "area_id": "line_01",
+    "location": "estacion-inspeccion-vision"
+  },
+  "metadata": {
+    "notes": "origen: conector central ORCA · API local de vision Omron"
+  },
+  "pulls": [
+    {
+      "id": "mediciones",
+      "path": "/api/measurements",
+      "query": {
+        "limit": 500
+      },
+      "cursor": {
+        "param": "desde_id",
+        "field": "reading_id",
+        "type": "number",
+        "initial": 0
+      },
+      "fields": {
+        "reading_id": "reading_id",
+        "device_id": "device_id",
+        "characteristic_id": "characteristic_id",
+        "value": "value",
+        "unit": "unit",
+        "status": "status",
+        "measured_at": "measured_at",
+        "part_id": "part_id",
+        "lot_id": "lot_id",
+        "instrument_type_id": "instrument_type_id"
+      },
+      "emits": [
+        {
+          "mode": "rows",
+          "key": "$row.reading_id",
+          "event": {
+            "type": "VISION_MEASUREMENT_READ",
+            "category": "quality",
+            "severity": "low"
+          },
+          "data": "$row"
+        }
+      ]
+    }
+  ]
+}

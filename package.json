@@ -24,7 +24,8 @@
     "cerebro:generar": "node scripts/generar-cerebro.js",
     "rama:comm": "node scripts/crear-rama-comunicacion.js",
     "erp:sync": "node scripts/erpSync.js",
-    "erp:gateway": "python3 app.py"
+    "erp:gateway": "python3 app.py",
+    "vision:mock": "node scripts/visionGatewayMock.js"
   },
   "dependencies": {
     "ajv": "^8.18.0",

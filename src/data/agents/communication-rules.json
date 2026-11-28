@@ -572,7 +572,7 @@
       "event": "MEASUREMENTS_CAPTURED",
       "protocol": "REST",
       "topic": "POST /api/quality/spc/update",
-      "triggerCondition": "defectsFound >= 0",
+      "triggerCondition": "always",
       "description": "Mediciones de calidad capturadas actualizan cartas de control SPC en tiempo real"
     },
     {
@@ -825,7 +825,7 @@
         "event": "MEASUREMENTS_CAPTURED",
         "protocol": "REST",
         "topic": "POST /api/quality/capability",
-        "triggerCondition": "defectsFound >= 0",
+        "triggerCondition": "always",
         "description": "Mediciones capturadas alimentan el cálculo de capacidad de proceso (Cpk/Ppk)"
   },
     {
