@@ -78,6 +78,16 @@ jobs:
           find src scripts -name '*.js' -print0 | xargs -0 -n1 node --check
           echo "OK: sintaxis del backend"
 
+      - name: Probar tools analíticas y cliente del Core
+        run: |
+          node --test scripts/toolRunner.test.js
+          pnpm run test:core-client
+          pnpm run test:poller
+          node scripts/test_calculate_control_charts.js
+          node scripts/test_detect_business_anomalies.js
+          node scripts/test_generate_kpis.js
+          pnpm run test:validate
+
       # El chequeo que de verdad protege al dashboard. Un `toolId` mal escrito en
       # deployments.json no rompe nada: simplemente esa tool NUNCA aparece en la
       # barra lateral, y su equipo tarda días en notar que su despliegue "no se ve".

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cartas de control · IsoTools</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0e1216;--surface:#161b21;--surface2:#1e242b;--border:#303942;--text:#e6e9ec;--muted:#9aa4ae;--blue:#52a8e8;--green:#3fb36b;--red:#ed6a70;--amber:#e2b45a}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Arial,sans-serif}header{background:var(--surface);border-bottom:1px solid var(--border)}.wrap{max-width:1180px;margin:auto;padding:16px 24px}.brand{display:flex;align-items:center;justify-content:space-between;gap:16px}.brand h1{font-size:18px;margin:0 0 5px}.brand p,.muted{margin:0;color:var(--muted)}.badge{border:1px solid var(--border);border-radius:4px;padding:7px 10px;color:var(--green);font:12px monospace}.auth-link{display:inline-block;margin-left:8px;color:var(--blue);font-size:12px}nav{display:flex;gap:4px;margin-top:18px;border-bottom:1px solid var(--border)}nav button{background:none;border:0;color:var(--muted);padding:11px 14px;cursor:pointer;border-bottom:2px solid transparent}nav button.active{color:var(--text);border-color:var(--amber)}main{max-width:1180px;margin:auto;padding:24px}.panel{background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:14px}.panel-head{padding:16px;border-bottom:1px solid var(--border)}.panel-head h2{font-size:16px;margin:0 0 6px}.panel-body{padding:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:7px}.field label,.label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.07em}input,select,textarea{width:100%;border:1px solid var(--border);border-radius:4px;background:var(--surface2);color:var(--text);padding:10px;font:14px Arial}textarea{min-height:96px;resize:vertical}.help{font-size:12px;color:var(--muted);line-height:1.5}.actions{display:flex;align-items:center;gap:10px;margin-top:16px}.primary,.secondary{border-radius:4px;padding:10px 15px;cursor:pointer;font-weight:600}.primary{border:1px solid #3889c4;background:#2279b5;color:white}.secondary{border:1px solid var(--border);background:var(--surface2);color:var(--text)}button:disabled{opacity:.55;cursor:wait}.notice{padding:12px;border:1px solid var(--border);border-radius:4px;margin:12px 0;color:var(--muted)}.notice.error{border-color:var(--red);color:var(--red)}.notice.ok{border-color:var(--green);color:var(--green)}.tab-panel{display:none}.tab-panel.active{display:block}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stat{background:var(--surface2);padding:14px;border:1px solid var(--border);border-radius:4px}.stat .value{font:22px monospace;margin-top:8px}.chart{width:100%;height:auto;min-height:200px;background:#11161b;border:1px solid var(--border);border-radius:4px;margin-top:14px}.event-row{padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:12px}.event-row:last-child{border-bottom:0}code{color:var(--blue);overflow-wrap:anywhere}@media(max-width:600px){.wrap,main{padding:14px}.brand{align-items:flex-start;flex-direction:column}nav{overflow:auto}nav button{white-space:nowrap}}
+  </style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><div><h1>Cartas de control · SPC</h1><p>Calculate Control Charts · ISO 9001:2015 · 9.1.3</p></div><div><span id="service-status" class="badge">Conectando…</span><a id="auth-link" class="auth-link" href="/auth/login" hidden>Iniciar sesión</a></div></div>
+  <nav aria-label="Secciones"><button class="active" data-tab="summary">Resumen</button><button data-tab="capture">Captura manual</button><button data-tab="results">Resultados</button></nav>
+</div></header>
+<main>
+  <section id="summary" class="tab-panel active">
+    <div class="panel"><div class="panel-head"><h2>Motor estadístico de proceso</h2><p class="muted">Ingresa mediciones sintéticas o de una corrida autorizada para calcular límites y puntos fuera de control.</p></div><div class="panel-body"><div class="stats"><div class="stat"><div class="label">Tool</div><div class="value">calculate_control_charts</div></div><div class="stat"><div class="label">Evento de entrada</div><div class="value" style="font-size:16px">MEASUREMENTS_CAPTURED</div></div><div class="stat"><div class="label">Evento de salida</div><div class="value" style="font-size:16px">CHART_POINTS_UPDATED</div></div></div><div class="notice">Las ejecuciones de esta pantalla se publican como eventos sintéticos marcados <code>ENS-*</code>; no representan mediciones de producción.</div><button class="primary" data-goto="capture">Capturar mediciones</button></div></div>
+  </section>
+  <section id="capture" class="tab-panel">
+    <div class="panel"><div class="panel-head"><h2>Nueva carta de control</h2><p class="muted">La API key permanece en el servidor. Se requiere una sesión SSO para enviar la solicitud.</p></div>
+      <form id="run-form" class="panel-body">
+        <div class="grid">
+          <div class="field"><label for="plant">Planta / identificador</label><input id="plant" name="plantId" value="ENS-PLANT-001" maxlength="64" required></div>
+          <div class="field"><label for="characteristic">Característica</label><input id="characteristic" name="characteristicId" value="ENS-DIAM-001" maxlength="64" required></div>
+          <div class="field"><label for="chartType">Tipo de carta</label><select id="chartType" name="chartType"><option value="xbar-r">X̄-R</option><option value="xbar-s">X̄-S</option><option value="imr">Individuales (I-MR)</option><option value="p">p · proporción</option><option value="np">np · unidades no conformes</option><option value="c">c · defectos</option><option value="u">u · defectos por unidad</option></select></div>
+          <div class="field"><label for="subgroup">Tamaño de subgrupo</label><input id="subgroup" name="subgroupSize" type="number" min="2" max="10" value="5" required></div>
+        </div>
+        <div class="field" style="margin-top:14px"><label for="measurements">Mediciones / conteos</label><textarea id="measurements" name="measurements" required>10.01, 9.98, 10.03, 9.99, 10.02, 10.00, 9.97, 10.04, 10.01, 9.99</textarea><span class="help">Separa números con coma, espacio o salto de línea. Entre 2 y 500 valores.</span></div>
+        <div class="field" style="margin-top:14px"><label><input id="confirm-synthetic" type="checkbox" required> Confirmo que son datos sintéticos y autorizo publicar el evento de prueba en Core; no son mediciones reales de producción.</label></div>
+        <div id="run-status" class="notice" role="status">Listo para calcular.</div>
+        <div class="actions"><button id="submit" class="primary" type="submit">Calcular y registrar resultado</button><span class="help">Requiere sesión SSO, rol operator y confirmación.</span></div>
+      </form>
+    </div>
+  </section>
+  <section id="results" class="tab-panel">
+    <div class="panel"><div class="panel-head"><h2>Resultados de la ejecución</h2><p id="run-id" class="muted">Aún no hay una ejecución en esta sesión.</p></div><div class="panel-body"><div id="result-content" class="muted">Envía mediciones desde Captura manual para ver límites, puntos y traza causal.</div><button id="refresh" class="secondary" type="button" hidden>Actualizar resultados</button></div></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let currentCorrelationId = null;
+function setTab(name) { document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === name)); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name)); }
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.goto)));
+async function api(url, options = {}) {
+  const response = await fetch(url, { credentials: 'same-origin', ...options, headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) } });
+  const body = await response.json().catch(() => ({}));
+  if (response.status === 401 && body.login_url) { location.assign(body.login_url); throw new Error('Redirigiendo al inicio de sesión'); }
+  if (!response.ok) throw new Error(body.message || body.error || `Error HTTP ${response.status}`);
+  return body;
+}
+function setStatus(message, kind = '') { $('run-status').textContent = message; $('run-status').className = `notice ${kind}`; }
+function fmt(value) { return Number.isFinite(Number(value)) ? Number(value).toFixed(4) : '—'; }
+function drawChart(data) {
+  const values = Array.isArray(data.plotPoints) ? data.plotPoints : [];
+  if (!values.length) return '<p class="muted">La respuesta no contiene puntos para graficar.</p>';
+  const all = [...values, Number(data.ucl), Number(data.lcl), Number(data.centerLine)].filter(Number.isFinite);
+  let min = Math.min(...all), max = Math.max(...all); if (min === max) { min -= 1; max += 1; }
+  const w = 900, h = 280, px = 48, py = 24, x = i => px + (values.length < 2 ? 0 : i * (w - 2 * px) / (values.length - 1)), y = v => h - py - ((v - min) / (max - min)) * (h - 2 * py);
+  const line = (value, color, label) => `<line x1="${px}" y1="${y(value)}" x2="${w-px}" y2="${y(value)}" stroke="${color}" stroke-dasharray="6 4"/><text x="${px+5}" y="${y(value)-5}" fill="${color}" font-size="12">${label} ${fmt(value)}</text>`;
+  const dots = values.map((value, i) => `<circle cx="${x(i)}" cy="${y(value)}" r="4" fill="${(data.outOfControlPoints || []).includes(i) ? '#ed6a70' : '#52a8e8'}"><title>Punto ${i+1}: ${fmt(value)}</title></circle>`).join('');
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Gráfica de carta de control">${line(Number(data.ucl),'#ed6a70','UCL')}${line(Number(data.centerLine),'#3fb36b','CL')}${line(Number(data.lcl),'#ed6a70','LCL')}<polyline points="${values.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="#52a8e8" stroke-width="2"/>${dots}<text x="${px}" y="${h-5}" fill="#9aa4ae" font-size="11">Puntos de medición (${values.length})</text></svg>`;
+}
+function renderResults(payload) {
+  const outputs = payload.events.filter(e => e.event === 'CHART_POINTS_UPDATED');
+  if (!outputs.length) { $('result-content').innerHTML = '<div class="notice">Evento registrado. La tool todavía está procesando; vuelve a consultar en unos segundos.</div>'; return false; }
+  const result = outputs[outputs.length - 1].data || {};
+  $('result-content').innerHTML = `<div class="stats"><div class="stat"><div class="label">Estado</div><div class="value" style="color:${result.inControl ? '#3fb36b' : '#ed6a70'}">${result.inControl ? 'En control' : 'Fuera de control'}</div></div><div class="stat"><div class="label">Límite superior (UCL)</div><div class="value">${fmt(result.ucl)}</div></div><div class="stat"><div class="label">Línea central</div><div class="value">${fmt(result.centerLine)}</div></div><div class="stat"><div class="label">Límite inferior (LCL)</div><div class="value">${fmt(result.lcl)}</div></div><div class="stat"><div class="label">Puntos fuera de control</div><div class="value">${(result.outOfControlPoints || []).length}</div></div></div>${drawChart(result)}<h3>Cadena de eventos</h3>${payload.events.map(e => `<div class="event-row"><span><strong>${e.event}</strong><br><span class="muted">${e.tool}</span></span><span class="muted">seq ${e.seq ?? '—'}</span></div>`).join('')}`;
+  return true;
+}
+async function pollResults(id) {
+  for (let attempt = 0; attempt < 30 && currentCorrelationId === id; attempt++) {
+    const payload = await api(`/api/tool/runs/${encodeURIComponent(id)}`);
+    if (renderResults(payload)) { setStatus('Cálculo recibido y guardado en la cadena causal.', 'ok'); return; }
+    await new Promise(resolve => setTimeout(resolve, 2000));
+  }
+  if (currentCorrelationId === id) { setStatus('La ejecución sigue pendiente. Usa “Actualizar resultados” para consultar de nuevo.', ''); $('refresh').hidden = false; }
+}
+$('run-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const values = $('measurements').value.split(/[,\s]+/).filter(Boolean).map(Number);
+  const input = { plantId: $('plant').value.trim(), characteristicId: $('characteristic').value.trim(), chartType: $('chartType').value, subgroupSize: Number($('subgroup').value), measurements: values, confirmSyntheticTest: $('confirm-synthetic').checked };
+  $('submit').disabled = true; $('refresh').hidden = true; setStatus('Enviando evento sintético al Core…');
+  try {
+    const accepted = await api('/api/tool/runs', { method: 'POST', body: JSON.stringify(input) });
+    currentCorrelationId = accepted.correlationId;
+    $('run-id').innerHTML = `ID de prueba <code>${accepted.testRunId}</code> · correlación <code>${accepted.correlationId}</code>`;
+    $('result-content').textContent = 'Evento aceptado. Esperando el cálculo de la tool…';
+    setTab('results'); await pollResults(currentCorrelationId);
+  } catch (error) { setStatus(error.message, 'error'); }
+  finally { $('submit').disabled = false; }
+});
+$('refresh').addEventListener('click', async () => { if (!currentCorrelationId) return; $('refresh').disabled = true; try { const result = await api(`/api/tool/runs/${encodeURIComponent(currentCorrelationId)}`); if (renderResults(result)) setStatus('Resultados actualizados.', 'ok'); } catch (error) { setStatus(error.message, 'error'); } finally { $('refresh').disabled = false; } });
+api('/health').then(data => { $('service-status').textContent = `${data.status} · ${data.tool}`; }).catch(() => { $('service-status').textContent = 'Servicio no disponible'; $('service-status').style.color = '#ed6a70'; });
+fetch('/auth/me').then(response => response.json()).then(session => { const link = $('auth-link'); if (session.mode === 'sso') { link.hidden = false; if (session.authenticated) { link.href = '/auth/logout'; link.textContent = 'Cerrar sesión'; } } }).catch(() => { $('auth-link').hidden = false; });
+</script>
+</body>
+</html>
