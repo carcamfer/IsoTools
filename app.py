@@ -69,6 +69,7 @@ TIPO_FACTURA = os.getenv("ERP_TIPO_FACTURA", "F")
 TIPO_DEVOLUCION = os.getenv("ERP_TIPO_DEVOLUCION", "D")
 TIPO_PEDIDO = os.getenv("ERP_TIPO_PEDIDO", "P")
 ESTATUS_VIGENTE = os.getenv("ERP_ESTATUS_VIGENTE", "N")
+ESTATUS_PEDIDO = os.getenv("ERP_ESTATUS_PEDIDO", "P")
 
 DB_CONFIG = {
     "host": os.getenv("FB_HOST", "localhost"),
@@ -591,12 +592,13 @@ def obtener_pedidos_sin_surtir():
             LEFT JOIN ARTICULOS A ON A.ARTICULO_ID = D.ARTICULO_ID
             LEFT JOIN CLAVES_ARTICULOS C ON C.ARTICULO_ID = D.ARTICULO_ID
             WHERE V.TIPO_DOCTO = ? AND V.ESTATUS = ?
+            ORDER BY V.DOCTO_VE_ID DESC
         ) X
         WHERE X.EXISTENCIA <= 0
         ORDER BY X.DOCTO_VE_ID ASC
     """
     return responder(
-        ejecutar_consulta(query, (TIPO_PEDIDO, ESTATUS_VIGENTE)),
+        ejecutar_consulta(query, (TIPO_PEDIDO, ESTATUS_PEDIDO)),
         "los pedidos sin surtir",
     )
 
