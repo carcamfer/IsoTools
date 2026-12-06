@@ -213,6 +213,16 @@
       "description": "Modelo entrenado se somete a mejora adicional con fine-tuning"
     },
     {
+      "id": "rule-vision-007",
+      "sourceToolId": "inspect_product_quality",
+      "targetToolId": "collect_quality_measurements",
+      "event": "MEASUREMENT_BATCH",
+      "protocol": "REST",
+      "topic": "POST /measurements",
+      "triggerCondition": "always",
+      "description": "Lote de mediciones de la cámara Omron AutoVISION (puente FTP/TCP de planta) alimenta la captura de mediciones"
+    },
+    {
       "id": "rule-aiml-001",
       "sourceToolId": "collect_vibration_data",
       "targetToolId": "analyze_vibration_patterns",
