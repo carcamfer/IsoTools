@@ -170,7 +170,7 @@ la calibración anterior.
 | Evento | Lo publica | Lo consume | Estado en el catálogo (`src/data/agents/tools.json`) |
 |---|---|---|---|
 | `FRAME_CAPTURED` | servicio de `inspect_product_quality` (endpoint `/frames`) | `inspect_product_quality` | Declarado como `produces` de `capture_video_stream` y `consumes` de `inspect_product_quality` (lo recibe por suscripción; `rule-vision-001` se retiró el 2026-07-27). El puente es hoy la fuente real del evento. Ojo: `detect_safety_violations` también consume `FRAME_CAPTURED` (`rule-vision-002`, solo si `zone === 'work_area'`). |
-| `MEASUREMENT_BATCH` | servicio de `inspect_product_quality` (endpoint `/measurements`) | `collect_quality_measurements` | **No declarado todavía** (ver §6). |
+| `MEASUREMENT_BATCH` | servicio de `inspect_product_quality` (endpoint `/measurements`) | `collect_quality_measurements` | Declarado (`produces`/`consumes`) con regla `rule-vision-007`. Forma de `data` por definir. |
 | `DEFECT_FOUND` | `inspect_product_quality` | `analyze_visual_patterns`, `manage_nonconformances` | Sin cambios. |
 | `MEASUREMENTS_CAPTURED` | `collect_quality_measurements` | `calculate_control_charts`, `calculate_cpk_ppk` | Sin cambios. |
 
@@ -195,12 +195,10 @@ una excepción consciente y acotada:
 
 ## 6. Pendientes conocidos
 
-- **Contrato de `MEASUREMENT_BATCH`.** Ni `inspect_product_quality` lo declara
-  en `produces` ni `collect_quality_measurements` en `consumes`. Como
-  `/events/subscriptions/:toolId` filtra por `consumes`, `cqm` no lo recibe por
-  poll del bus hasta que se declare (y no hay regla ni nota en
-  `cerebro/comunicaciones/`). Hacerlo en su rama
-  `comm/inspect_product_quality__collect_quality_measurements`.
+- **Forma de `MEASUREMENT_BATCH`.** El contrato ya está declarado (rama
+  `comm/inspect_product_quality__collect_quality_measurements`), pero la forma
+  exacta de `data` la arma el servicio de `inspect_product_quality` y sigue
+  `[POR DEFINIR]` en la nota de comunicación hasta tener un evento real.
 - **Duplicados.** El puente no tiene idempotencia: una foto reenviada (p. ej.
   si el `rename` a `_sent` falla después de un `POST` exitoso) genera otro
   `frameId` y otra lectura TCP. La deduplicación, si se necesita, va del lado

@@ -116,3 +116,8 @@ Registro cronológico de cambios significativos en el vault. Una línea por even
 - **Reemplaza** el conector central `vision_omron` (rama `feat/conector-vision-omron`, commits `4ae78d6` y `80fda30`), que se descartó y no entra a `main`.
 - Excepción consciente a "las tools no tocan la planta": quien toca la cámara es el script, no la tool. Detalle y pendientes en `docs/PUENTE_FTP_VISION.md`.
 - **Pendiente:** `MEASUREMENT_BATCH` no está en `produces`/`consumes` de `tools.json` ni tiene regla ni nota de comunicación; trabajarlo en `comm/inspect_product_quality__collect_quality_measurements`.
+
+## [2026-12-05] Se declara `MEASUREMENT_BATCH` (inspect_product_quality → collect_quality_measurements)
+- Cierra el pendiente anotado en la entrada anterior. `tools.json`: `produces` de `inspect_product_quality` y `consumes` de `collect_quality_measurements` (también en el meta del handler nativo). Regla nueva `rule-vision-007` (`always`).
+- Efecto: `cqm` recibe el evento por `/events/subscriptions/collect_quality_measurements` y `/events/chain` muestra la arista. En producción el bus delega (cqm federada con subdominio); en local sin URL corre el stub nativo.
+- La forma de `data` queda `[POR DEFINIR]` en [[comunicaciones/inspect_product_quality__collect_quality_measurements]] hasta tener un evento real.

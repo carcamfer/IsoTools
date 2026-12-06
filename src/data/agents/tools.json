@@ -2052,7 +2052,8 @@
     },
     "isoEvent": "product_quality_inspection",
     "produces": [
-      "DEFECT_FOUND"
+      "DEFECT_FOUND",
+      "MEASUREMENT_BATCH"
     ],
     "consumes": [
       "FRAME_CAPTURED"
@@ -6328,7 +6329,8 @@
       "MEASUREMENTS_CAPTURED"
     ],
     "consumes": [
-      "PRODUCT_SPEC_UPDATED"
+      "PRODUCT_SPEC_UPDATED",
+      "MEASUREMENT_BATCH"
     ]
   },
   {
