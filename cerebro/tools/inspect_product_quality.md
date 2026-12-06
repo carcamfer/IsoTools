@@ -8,7 +8,7 @@ estado: externa
 consume: [FRAME_CAPTURED]
 produce: [DEFECT_FOUND]
 programador:
-actualizado: 2026-07-27
+actualizado: 2026-12-05
 tags: [tool, vision, externa]
 ---
 # Inspeccionar Calidad de Producto
@@ -38,3 +38,4 @@ Detecta defectos superficiales en piezas en la línea de producción usando CNN 
      Formato sugerido:  - [YYYY-MM-DD] (tu-nombre) qué cambió y a quién afecta -->
 - [2026-06-28] (auto) nota inicial generada desde la configuración.
 - [2026-07-27] (Carlos) Sale del bus nativo: se eliminó `src/tools/inspect_product_quality.js` y la regla `rule-vision-001`. La implementa ahora un **servicio EXTERNO** que consume `FRAME_CAPTURED` y publica `DEFECT_FOUND` por la API. Sigue en `tools.json`, así que el externo puede usar `GET /api/v1/events/subscriptions/inspect_product_quality?since_seq=N`. **No volver a registrar un handler nativo:** se inspeccionaría el mismo frame dos veces.
+- [2026-12-05] (Carlos) Nueva fuente real de `FRAME_CAPTURED`: el puente de planta `scripts/ftp_bridge_kit/` sube cada foto de la cámara Omron AutoVISION a `POST /frames` del servicio y este publica el evento. Además el servicio expone `POST /measurements`: recibe lecturas TCP de la cámara, las agrupa y publica `MEASUREMENT_BATCH` para [[collect_quality_measurements]] (aún sin declarar en `produces`). Ver `docs/PUENTE_FTP_VISION.md`.

@@ -1,6 +1,6 @@
 ---
 title: Bitácora del cerebro
-updated: 2026-10-21
+updated: 2026-12-05
 ---
 
 # Bitácora del cerebro de IsoTools
@@ -109,3 +109,10 @@ Registro cronológico de cambios significativos en el vault. Una línea por even
 - **Arreglo:** fast-forward de `feature/filter` a `main` (`7d12d3f`) y push; Railway redesplegó y volvieron las 16.
 - **Causa raíz:** dos caminos automáticos a producción (CI desde `main` + Railway desde `feature/filter`). El job `desplegar` del workflow queda solo manual (`workflow_dispatch`); `verificar` corre en ambas ramas. Una sola rama de producción, la que tenga Railway.
 - De paso se re-aplican `rule-pkg-003` y `rule-pkg-012` (ver entrada del 2026-10-21; se habían revertido durante el incidente) y se corrige la nota de `detect_out_of_control_signals` en `deployments.json`, que seguía diciendo que `rule-qual-002` estaba borrada.
+
+## [2026-12-05] Puente FTP de la cámara Omron AutoVISION → `inspect_product_quality` / `collect_quality_measurements`
+- Se agrega `scripts/ftp_bridge_kit/`: carpeta autocontenida (solo Node.js) que corre en la PC de planta. Vigila la carpeta donde la cámara deja las fotos por FTP y las sube a `POST /frames` del servicio de `inspect_product_quality` → `FRAME_CAPTURED`.
+- Variante `ftp_bridge_autovision.js`: por cada foto pide la medición al controlador AutoVISION por TCP (`:49211`, modos `measurement_line` y `AV1`) y la manda a `POST /measurements` → el servicio la agrupa y publica `MEASUREMENT_BATCH` para `collect_quality_measurements`.
+- **Reemplaza** el conector central `vision_omron` (rama `feat/conector-vision-omron`, commits `4ae78d6` y `80fda30`), que se descartó y no entra a `main`.
+- Excepción consciente a "las tools no tocan la planta": quien toca la cámara es el script, no la tool. Detalle y pendientes en `docs/PUENTE_FTP_VISION.md`.
+- **Pendiente:** `MEASUREMENT_BATCH` no está en `produces`/`consumes` de `tools.json` ni tiene regla ni nota de comunicación; trabajarlo en `comm/inspect_product_quality__collect_quality_measurements`.

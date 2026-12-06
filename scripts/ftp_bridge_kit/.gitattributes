@@ -1,0 +1,2 @@
+# Las plantillas .bat se usan en Windows: se guardan con CRLF al hacer checkout.
+*.bat text eol=crlf

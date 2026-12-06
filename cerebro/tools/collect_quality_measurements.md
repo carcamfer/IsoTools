@@ -8,7 +8,7 @@ estado: implementada
 consume: [PRODUCT_SPEC_UPDATED]
 produce: [MEASUREMENTS_CAPTURED]
 programador:
-actualizado: 2026-06-28
+actualizado: 2026-12-05
 tags: [tool, quality, implementada]
 ---
 # Recolectar Mediciones de Calidad
@@ -37,3 +37,4 @@ Captura mediciones dimensionales y de atributos directamente de instrumentos de 
 <!-- Anota aquí cada cambio de contrato/lógica que pueda afectar a otras tools.
      Formato sugerido:  - [YYYY-MM-DD] (tu-nombre) qué cambió y a quién afecta -->
 - [2026-06-28] (auto) nota inicial generada desde la configuración.
+- [2026-12-05] (Carlos) Las mediciones de la cámara Omron AutoVISION llegan como `MEASUREMENT_BATCH`, publicado por el servicio de [[inspect_product_quality]] a partir de lo que manda el puente de planta `scripts/ftp_bridge_kit/ftp_bridge_autovision.js`. Cada lectura trae `part_id`, `characteristic_id`, `lot_id`, `instrument_id`, `value` y `vision.{status, result_code, job_*, calibration_*}`; las fallidas llegan con `value: null` y `status: "failed"`. **Pendiente:** declarar `MEASUREMENT_BATCH` en `consumes` (hoy no lo recibe por poll del bus). Ver `docs/PUENTE_FTP_VISION.md`.

@@ -12,6 +12,7 @@ Cada tool de cada equipo se despliega en **su propio subdominio** y es un relyin
 - **Roadmap del programador (1 → 9):** [`pasos/`](./pasos/)
 - **Referencia técnica de tools:** [`docs/GUIA_TOOLS.md`](./docs/GUIA_TOOLS.md)
 - **Conectores ERP/PLC (plataforma central):** [`docs/ERP_CENTRAL.md`](./docs/ERP_CENTRAL.md)
+- **Cámara de visión Omron (puente FTP/TCP → inspect_product_quality / collect_quality_measurements):** [`docs/PUENTE_FTP_VISION.md`](./docs/PUENTE_FTP_VISION.md)
 - **Contrato de SSO entre equipos:** [`docs/PLATAFORMA-SSO.md`](./docs/PLATAFORMA-SSO.md)
 - **Plantillas que cada equipo copia a su repo (SSO + Docker + despliegue + UI):** [`plantillas/integracion/`](./plantillas/integracion/)
 - **Dashboard (frontend):** [`docs/DASHBOARD.md`](./docs/DASHBOARD.md)

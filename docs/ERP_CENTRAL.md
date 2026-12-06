@@ -11,6 +11,10 @@
 > ```
 >
 > Los equipos de Tools solo se ocupan de **consumir y publicar eventos**.
+>
+> Excepción documentada: la cámara de visión Omron AutoVISION entra por un
+> puente de planta hacia el servicio de `inspect_product_quality`, no por un
+> conector central. Ver [`PUENTE_FTP_VISION.md`](./PUENTE_FTP_VISION.md).
 
 ---
 

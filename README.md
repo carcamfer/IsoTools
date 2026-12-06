@@ -21,6 +21,7 @@ Se comunican **solo por HTTP**. Nada de imports cruzados, nada de dependencias c
 - **Quieres ver qué hace cada tool y con quién habla** → abre el **[cerebro Obsidian](./cerebro/)** (`cerebro/index.md`). Cómo usarlo y coordinarte con la otra tool: **[`pasos/10-cerebro-y-colaboracion.md`](./pasos/10-cerebro-y-colaboracion.md)**.
 - **Vas a levantar y probar el ambiente** → **[`docs/SIMULACION_PASO_A_PASO.md`](./docs/SIMULACION_PASO_A_PASO.md)**.
 - **Necesitas datos del ERP / PLC en tu tool** → **NO te conectes al ERP**. La plataforma central tiene los conectores: leen el sistema externo, lo traducen al estándar ORCA y lo publican en Industrial Events; el Communication Router te lo entrega. Todo el detalle en **[`docs/ERP_CENTRAL.md`](./docs/ERP_CENTRAL.md)**.
+- **Vas a conectar la cámara de visión Omron AutoVISION (fotos y mediciones)** → **[`docs/PUENTE_FTP_VISION.md`](./docs/PUENTE_FTP_VISION.md)**. El kit que se copia a la PC de planta está en [`scripts/ftp_bridge_kit/`](./scripts/ftp_bridge_kit/).
 - **Vas a poner login (SSO) y despliegue automático en tu tool** → **[`plantillas/integracion/`](./plantillas/integracion/)**. Código para copiar a tu repo: el módulo OIDC, el Dockerfile que empaqueta tu backend y tu frontend en una imagen, y el workflow de GitHub Actions que despliega a Railway. Lee antes el contrato: **[`docs/PLATAFORMA-SSO.md`](./docs/PLATAFORMA-SSO.md)**.
 - **Tu tool va a tener pantalla** → **[`plantillas/integracion/ui/`](./plantillas/integracion/ui/)**. El tema Control Room —colores, tipografía, espaciado, estructura y componentes— es obligatorio: las cinco tools tienen que verse como una sola aplicación.
 
@@ -44,6 +45,7 @@ IsoTools/
 │   ├── PLATAFORMA-SSO.md      ← contrato de SSO entre equipos (léelo antes de autenticar)
 │   ├── DASHBOARD.md           ← cómo funciona el frontend y cómo sumar una tool
 │   ├── SIMULACION_PASO_A_PASO.md
+│   ├── PUENTE_FTP_VISION.md   ← cámara Omron AutoVISION → inspect_product_quality / collect_quality_measurements
 │   └── postman/               ← colección Postman lista para importar
 ├── cerebro/                   ← 🧠 segundo cerebro Obsidian (tools + comunicaciones)
 │
@@ -71,7 +73,8 @@ IsoTools/
 ├── scripts/
 │   ├── createApiKey.js · seedEvents.js · simulateStream.js · test_package_iso.js
 │   ├── generar-cerebro.js     ← genera/actualiza las notas del cerebro
-│   └── crear-rama-comunicacion.js ← crea la rama de una comunicación tool↔tool
+│   ├── crear-rama-comunicacion.js ← crea la rama de una comunicación tool↔tool
+│   └── ftp_bridge_kit/        ← puente FTP/TCP de la cámara Omron (se copia a la PC de planta)
 ├── db/init.sql
 ├── docker-compose.yml · Dockerfile · railway.toml
 └── .env.example
