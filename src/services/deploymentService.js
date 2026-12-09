@@ -109,6 +109,12 @@ function build (env = process.env) {
       repo: entry?.repo || null,
       summary: entry?.summary || null,
       requiredRoles: entry?.requiredRoles || rolesByCategory[tool.category] || [],
+      // Codigo comercial: el `tool_name` de la tabla `subscriptions` y la clave del
+      // catalogo de Stripe (cpa, tpp, gk, ...). Por defecto es el subdominio, que
+      // hoy coincide uno a uno; `billingCode` en deployments.json lo sobreescribe
+      // si algun dia divergen. Sin codigo, la tool no se puede contratar y ningun
+      // cliente la ve.
+      billingCode: entry?.billingCode || entry?.subdomain || null,
     };
   });
 

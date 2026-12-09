@@ -19,6 +19,7 @@ import * as oidc from 'openid-client';
 import {
   buildCookie,
   clearCookie,
+  normalizeOrganizations,
   parseCookies,
   signSession,
   verifySession
@@ -120,24 +121,49 @@ export function createAuthGateway (config) {
     if (!claims?.sub) throw new Error('el ID token no trae claim `sub`');
 
     const roles = mapRoles(extractIdpRoles(claims, config.rolesClaim), config.roleMappings);
+    // Los ids vienen del ID token firmado: es la unica fuente de membresia que
+    // aceptamos. Sin nombres (no hay Management API aqui): el nombre es el id.
+    const organizations = normalizeOrganizations(
+      extractOrganizationIds(claims, config.organizationsClaim)
+    );
     const session = {
       sub: claims.sub,
       name: displayName(claims, claims.sub),
       email: typeof claims.email === 'string' ? claims.email : undefined,
       roles,
+      organizations,
+      activeOrganizationId: organizations[0]?.id ?? null,
       exp: nowSeconds() + config.sessionTtlSeconds
     };
 
     res.setHeader('set-cookie', [
-      buildCookie({
-        name: config.sessionCookieName,
-        value: signSession(session, config.sessionSecret),
-        maxAgeSeconds: config.sessionTtlSeconds,
-        secure: config.secureCookies
-      }),
+      sessionCookie(session, config.sessionTtlSeconds),
       clearCookie(HANDSHAKE_COOKIE, config.secureCookies, HANDSHAKE_PATH)
     ]);
     redirect(res, safeReturnTo(asString(handshake.returnTo)));
+  }
+
+  function sessionCookie (session, maxAgeSeconds) {
+    return buildCookie({
+      name: config.sessionCookieName,
+      value: signSession(session, config.sessionSecret),
+      maxAgeSeconds,
+      secure: config.secureCookies
+    });
+  }
+
+  // Cambia la organizacion activa conservando el vencimiento original. SOLO acepta
+  // organizaciones que ya estan en la sesion (es decir, que vinieron en el token).
+  // Devuelve la sesion nueva, o `undefined` si no hay sesion o no es miembro.
+  function setActiveOrganization (req, res, organizationId) {
+    const current = currentSession(req);
+    if (!current) return undefined;
+    if (!current.organizations.some((o) => o.id === organizationId)) return undefined;
+    const remaining = current.exp - nowSeconds();
+    if (remaining <= 0) return undefined;
+    const next = { ...current, activeOrganizationId: organizationId };
+    res.setHeader('set-cookie', [sessionCookie(next, remaining)]);
+    return next;
   }
 
   async function logout (req, res) {
@@ -164,6 +190,7 @@ export function createAuthGateway (config) {
 
   return {
     currentSession,
+    setActiveOrganization,
 
     // Manda un navegador sin sesion al IdP conservando a donde iba. Los deep links
     // sobreviven al viaje redondo: quien abre un enlace a /ncs/NC-7 desde un correo
@@ -210,6 +237,15 @@ export function safeReturnTo (candidate) {
   return candidate;
 }
 
+// Ids de organizacion del ID token (Logto: claim `organizations`, arreglo).
+export function extractOrganizationIds (claims, claimName = 'organizations') {
+  const raw = claims?.[claimName];
+  const list = Array.isArray(raw)
+    ? raw
+    : typeof raw === 'string' ? raw.split(/[\s,]+/) : [];
+  return [...new Set(list.filter((id) => typeof id === 'string' && id))];
+}
+
 function displayName (claims, fallback) {
   for (const key of ['name', 'preferred_username', 'email']) {
     const value = claims[key];
@@ -231,4 +267,4 @@ function redirect (res, location) {
   return res.redirect(302, location);
 }
 
-export default { createAuthGateway, safeReturnTo };
+export default { createAuthGateway, safeReturnTo, extractOrganizationIds };

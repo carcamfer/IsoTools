@@ -11,6 +11,7 @@ import { ChainPage } from './pages/ChainPage';
 import { CatalogPage } from './pages/CatalogPage';
 import { AuditReportPage } from './pages/AuditReportPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { NoSubscriptionsPage } from './pages/NoSubscriptionsPage';
 
 /**
  * El shell del orquestador.
@@ -49,12 +50,17 @@ export function App() {
     );
   }
 
-  const { agents, session, platform, counts } = bootstrap.data;
+  const { agents, session, platform, counts, tenancy } = bootstrap.data;
 
   return (
     <div className="fixed inset-0 flex">
-      <Sidebar agents={agents} session={session} />
+      <Sidebar agents={agents} session={session} tenancy={tenancy} />
       <main className="min-w-0 flex-1 overflow-y-auto overscroll-contain">
+        {/* Sin tools contratadas no hay pantalla que tenga algo que mostrar: el
+            catalogo vacio con el boton de contratar sustituye a todas. */}
+        {tenancy.empty ? (
+          <NoSubscriptionsPage tenancy={tenancy} />
+        ) : (
         <Routes>
           <Route path="/" element={<OverviewPage agents={agents} counts={counts} platform={platform} />} />
           <Route path="/herramientas" element={<ToolsPage />} />
@@ -65,6 +71,7 @@ export function App() {
           <Route path="/auditoria" element={<AuditReportPage session={session} />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        )}
       </main>
     </div>
   );

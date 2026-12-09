@@ -53,6 +53,15 @@ export function attachCaller (req, res, next) {
   next();
 }
 
+// La activa si es suya; si no, la primera que tenga; si no tiene, `null`. Nunca una
+// organizacion que no vino en el token.
+export function activeOrganizationOf (session) {
+  const memberships = session?.organizations || [];
+  const requested = session?.activeOrganizationId;
+  if (requested && memberships.some((o) => o.id === requested)) return requested;
+  return memberships[0]?.id ?? null;
+}
+
 export function resolveCaller (req) {
   // 1. Plano maquina. La comparacion es en tiempo constante: un `===` sobre una
   //    clave filtra, por el tiempo de respuesta, cuantos bytes acerto quien prueba.
@@ -73,6 +82,11 @@ export function resolveCaller (req) {
       roles: session.roles,
       // El rol MAS FUERTE. Las matrices de autoridad suelen aceptar uno solo.
       role: session.roles[0] || null,
+      // Organizacion (cliente) a la que pertenecen los datos de esta peticion.
+      // Filtra SIEMPRE tus consultas por ella. `null` = el usuario no pertenece a
+      // ninguna: no le muestres datos de nadie.
+      organizations: session.organizations,
+      organizationId: activeOrganizationOf(session),
       session
     };
   }
@@ -134,7 +148,9 @@ export function describeSession (req) {
       displayName: caller.displayName,
       email: caller.email,
       roles: caller.roles,
-      role: caller.role
+      role: caller.role,
+      organizations: caller.organizations || [],
+      activeOrganizationId: caller.organizationId ?? null
     }
   };
 }
@@ -198,6 +214,7 @@ export default {
   gateway,
   attachCaller,
   resolveCaller,
+  activeOrganizationOf,
   requireCaller,
   requireBrowserSession,
   requireRole,

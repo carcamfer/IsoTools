@@ -15,6 +15,10 @@ const STATEMENTS = [
   "CREATE INDEX IF NOT EXISTS idx_industrial_events_seq ON industrial_events (seq)",
   "CREATE INDEX IF NOT EXISTS idx_industrial_events_type_seq ON industrial_events (event_type, seq DESC)",
   "CREATE INDEX IF NOT EXISTS idx_industrial_events_module_seq ON industrial_events (module_id, seq DESC)",
+  // Multi-tenant: cada evento pertenece a la organizacion de metadata.organization_id.
+  // La ingesta la copia a esta columna; la consola filtra por ella.
+  "ALTER TABLE industrial_events ADD COLUMN IF NOT EXISTS organization_id TEXT",
+  "CREATE INDEX IF NOT EXISTS idx_industrial_events_org_seq ON industrial_events (organization_id, seq DESC)",
   `CREATE TABLE IF NOT EXISTS connector_state (
      connector_id TEXT NOT NULL,
      pull_id      TEXT NOT NULL,
@@ -39,6 +43,8 @@ const STATEMENTS = [
   // ON CONFLICT (organization_id, tool_name) del webhook necesita este indice.
   "CREATE UNIQUE INDEX IF NOT EXISTS uq_subscriptions_org_tool ON subscriptions (organization_id, tool_name)",
   "CREATE INDEX IF NOT EXISTS idx_subscriptions_stripe_subscription_id ON subscriptions (stripe_subscription_id)",
+  // La consola pregunta en cada request que tools tiene activas una organizacion.
+  "CREATE INDEX IF NOT EXISTS idx_subscriptions_org_status ON subscriptions (organization_id, status)",
 ];
 
 // El indice unico se intenta aparte: si ya hay event_id duplicados de datos
@@ -118,7 +124,7 @@ export async function ensureSchema() {
 
   await detectCapabilities();
   console.log(
-    `[migrate] esquema verificado · seq=${capabilities.hasSeq} · idempotencia(event_id)=${capabilities.hasEventIdUnique}`,
+    `[migrate] esquema verificado · seq=${capabilities.hasSeq} · idempotencia(event_id)=${capabilities.hasEventIdUnique} · organization_id=${capabilities.hasOrganizationId}`,
   );
 }
 
@@ -139,6 +145,15 @@ async function detectCapabilities() {
     capabilities.hasEventIdUnique = idx.rowCount > 0;
   } catch (err) {
     console.error("[migrate] no se pudo detectar indice unico:", err.message);
+  }
+
+  try {
+    const org = await pool.query(
+      "SELECT 1 FROM information_schema.columns WHERE table_name = 'industrial_events' AND column_name = 'organization_id'",
+    );
+    capabilities.hasOrganizationId = org.rowCount > 0;
+  } catch (err) {
+    console.error("[migrate] no se pudo detectar columna organization_id:", err.message);
   }
 }
 

@@ -44,8 +44,17 @@ export function resolveAuthConfig (env = process.env) {
     postLogoutRedirectUri: env.OIDC_POST_LOGOUT_REDIRECT_URI?.trim() || undefined,
     // `roles` no es un scope OIDC estandar, pero es como los proveedores que usamos
     // liberan el claim de roles.
-    scopes: env.OIDC_SCOPES?.trim() || 'openid profile email roles',
+    scopes: withScope(
+      env.OIDC_SCOPES?.trim() || 'openid profile email roles',
+      organizationsScope(env)
+    ),
     rolesClaim: env.OIDC_ROLES_CLAIM?.trim() || 'roles',
+    // Organizaciones (clientes) del usuario. En Logto el scope
+    // `urn:logto:scope:organizations` libera el claim `organizations` (lista de
+    // ids) en el ID token. Se AGREGA aunque OIDC_SCOPES venga a mano, igual que en
+    // el core: sin el, tu tool no sabe de que cliente son los datos.
+    // `OIDC_ORGANIZATIONS_SCOPE=` (vacio) lo desactiva.
+    organizationsClaim: env.OIDC_ORGANIZATIONS_CLAIM?.trim() || 'organizations',
     roleMappings: parseRoleMap(env.ROLE_MAP),
     sessionSecret,
     // CAMBIA ESTE DEFAULT por el de tu tool, p. ej. `nc_session`. Que cada tool use
@@ -56,6 +65,19 @@ export function resolveAuthConfig (env = process.env) {
     // Solo se apaga para desarrollo local sobre HTTP plano.
     secureCookies: env.SESSION_INSECURE_COOKIES !== 'true'
   };
+}
+
+const DEFAULT_ORGANIZATIONS_SCOPE = 'urn:logto:scope:organizations';
+
+function organizationsScope (env) {
+  if (env.OIDC_ORGANIZATIONS_SCOPE === undefined) return DEFAULT_ORGANIZATIONS_SCOPE;
+  return env.OIDC_ORGANIZATIONS_SCOPE.trim();
+}
+
+function withScope (scopes, extra) {
+  if (!extra) return scopes;
+  const list = scopes.split(/\s+/).filter(Boolean);
+  return list.includes(extra) ? list.join(' ') : [...list, extra].join(' ');
 }
 
 function parseIssuer (raw) {

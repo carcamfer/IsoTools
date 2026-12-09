@@ -34,13 +34,42 @@ export function verifySession (value, secret, nowSeconds) {
   // El vencimiento va DENTRO del payload firmado: no se puede extender editando
   // la cookie.
   if (payload.exp <= nowSeconds) return undefined;
+  const organizations = normalizeOrganizations(payload.organizations);
   return {
     sub: payload.sub,
     name: typeof payload.name === 'string' ? payload.name : payload.sub,
     email: typeof payload.email === 'string' ? payload.email : undefined,
     roles: payload.roles.filter((role) => typeof role === 'string'),
+    organizations,
+    // `null` = sin organizacion activa (vista global de plataforma, o usuario sin
+    // organizaciones). Que la organizacion activa pertenezca al usuario lo decide
+    // quien la usa, no este parser: aqui solo se garantiza la forma.
+    activeOrganizationId:
+      typeof payload.activeOrganizationId === 'string' && payload.activeOrganizationId
+        ? payload.activeOrganizationId
+        : null,
     exp: payload.exp
   };
+}
+
+// Organizaciones del usuario dentro de la cookie: `[{ id, name }]`. Se tolera la
+// forma corta (lista de ids) por si una cookie vieja o un IdP sin nombres la trae.
+// Cookies emitidas antes de esta version no traen el campo: quedan con `[]`.
+export const MAX_SESSION_ORGANIZATIONS = 50;
+
+export function normalizeOrganizations (raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  const organizations = [];
+  for (const item of raw) {
+    const id = typeof item === 'string' ? item : item?.id;
+    if (typeof id !== 'string' || !id || seen.has(id)) continue;
+    seen.add(id);
+    const name = typeof item?.name === 'string' && item.name.trim() ? item.name : id;
+    organizations.push({ id, name });
+    if (organizations.length >= MAX_SESSION_ORGANIZATIONS) break;
+  }
+  return organizations;
 }
 
 // Construye el valor de una cabecera `Set-Cookie`.
@@ -83,6 +112,8 @@ export function parseCookies (header) {
 
 export default {
   DEFAULT_SESSION_TTL_SECONDS,
+  MAX_SESSION_ORGANIZATIONS,
+  normalizeOrganizations,
   signSession,
   verifySession,
   buildCookie,

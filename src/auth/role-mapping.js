@@ -110,8 +110,17 @@ export function seesAllTools (roles = []) {
   return roles.some((role) => byId.get(role)?.seesAllTools === true);
 }
 
+// True si alguno de los roles cruza la frontera entre organizaciones (clientes).
+// Solo el equipo interno de la plataforma. `seesAllTools` NO implica esto: un
+// auditor de un cliente ve todas las tools DE SU organizacion, no las de otra.
+export function crossesOrganizations (roles = []) {
+  const { byId } = loadCatalog();
+  return roles.some((role) => byId.get(role)?.crossOrganization === true);
+}
+
 export default {
   reloadRoleCatalog,
+  crossesOrganizations,
   listRoles,
   getRole,
   defaultRoleMappings,

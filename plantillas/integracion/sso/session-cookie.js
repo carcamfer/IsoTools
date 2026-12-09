@@ -40,8 +40,35 @@ export function verifySession (value, secret, nowSeconds) {
     name: typeof payload.name === 'string' ? payload.name : payload.sub,
     email: typeof payload.email === 'string' ? payload.email : undefined,
     roles: payload.roles.filter((role) => typeof role === 'string'),
+    // Organizaciones del usuario `[{ id, name }]` y la activa. Misma forma que la
+    // cookie del core. `null` = sin organizacion. Que la activa pertenezca al
+    // usuario lo comprueba quien la usa (ver `resolveCaller` en index.js).
+    organizations: normalizeOrganizations(payload.organizations),
+    activeOrganizationId:
+      typeof payload.activeOrganizationId === 'string' && payload.activeOrganizationId
+        ? payload.activeOrganizationId
+        : null,
     exp: payload.exp
   };
+}
+
+// Acepta `[{ id, name }]` o una lista de ids. Cookies anteriores sin el campo
+// quedan con `[]`.
+export const MAX_SESSION_ORGANIZATIONS = 50;
+
+export function normalizeOrganizations (raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  const organizations = [];
+  for (const item of raw) {
+    const id = typeof item === 'string' ? item : item?.id;
+    if (typeof id !== 'string' || !id || seen.has(id)) continue;
+    seen.add(id);
+    const name = typeof item?.name === 'string' && item.name.trim() ? item.name : id;
+    organizations.push({ id, name });
+    if (organizations.length >= MAX_SESSION_ORGANIZATIONS) break;
+  }
+  return organizations;
 }
 
 // `SameSite=Lax` es suficiente y correcto: los subdominios de un mismo dominio
@@ -79,6 +106,8 @@ export function parseCookies (header) {
 
 export default {
   DEFAULT_SESSION_TTL_SECONDS,
+  MAX_SESSION_ORGANIZATIONS,
+  normalizeOrganizations,
   signSession,
   verifySession,
   buildCookie,

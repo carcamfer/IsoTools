@@ -20,6 +20,26 @@ import { buildEventCatalog, getEventStandard } from "../services/catalogService.
 import { fetchEvents, fetchChain } from "../services/eventsService.js";
 import { summarize, evidenceByTool, chainsInvolving } from "../services/consoleStatsService.js";
 import { seesAllTools } from "../auth/role-mapping.js";
+import { resolveScope, isVisible, describeScope } from "../services/tenancyService.js";
+import pool from "../db/index.js";
+import { listAllOrganizations, managementConfigured } from "../auth/logto.js";
+
+// Middleware: resuelve el alcance (organizacion + tools pagadas) una vez por
+// peticion y lo deja en `req.scope`. Todo lo de abajo lo aplica; nada lo calcula.
+export async function attachScope (req, res, next) {
+  try {
+    req.scope = await resolveScope(req.session);
+    return next();
+  } catch (error) {
+    // Sin poder leer suscripciones no hay respuesta segura para un cliente.
+    console.error("[console] no se pudo resolver el alcance:", error.message);
+    return res.status(503).json({ error: "scope_unavailable", message: "no se pudieron leer las suscripciones" });
+  }
+}
+
+function visibleViews (scope) {
+  return listToolViews().filter((view) => isVisible(scope, view.id));
+}
 
 // Decide si ESTE usuario puede entrar a una tool.
 //
@@ -47,15 +67,23 @@ export async function getBootstrap (req, res, next) {
     const authEnabled = session.mode === "sso";
     const health = await probeMap().catch(() => ({}));
 
-    const groups = listAgentGroups().map((group) => ({
-      ...group,
-      tools: group.tools.map((view) => ({
-        ...decorateAccess(view, req.session, authEnabled),
-        health: health[view.id] || null,
-      })),
-    }));
+    const scope = req.scope;
 
-    const tools = listToolViews();
+    // Un cliente solo ve las tools que su organizacion tiene pagadas: los grupos
+    // sin ninguna se omiten. La vista global conserva la barra lateral completa.
+    const groups = listAgentGroups()
+      .map((group) => ({
+        ...group,
+        tools: group.tools
+          .filter((view) => isVisible(scope, view.id))
+          .map((view) => ({
+            ...decorateAccess(view, req.session, authEnabled),
+            health: health[view.id] || null,
+          })),
+      }))
+      .filter((group) => scope.global || group.tools.length > 0);
+
+    const tools = visibleViews(scope);
     return res.json({
       platform: {
         name: config.platform.name,
@@ -63,6 +91,7 @@ export async function getBootstrap (req, res, next) {
         authMode: session.mode,
       },
       session,
+      tenancy: describeScope(scope, req.session),
       agents: groups,
       counts: {
         tools: tools.length,
@@ -83,7 +112,7 @@ export async function getTools (req, res, next) {
     const health = await probeMap().catch(() => ({}));
     const { kind, category, q } = req.query;
 
-    let tools = listToolViews().map((view) => ({
+    let tools = visibleViews(req.scope).map((view) => ({
       ...decorateAccess(view, req.session, authEnabled),
       health: health[view.id] || null,
     }));
@@ -111,11 +140,16 @@ export async function getTools (req, res, next) {
 export async function getToolDetail (req, res, next) {
   try {
     const view = getToolView(req.params.toolId);
-    if (!view) return res.status(404).json({ error: `tool desconocida '${req.params.toolId}'` });
+    // Una tool no contratada responde igual que una inexistente: no se confirma
+    // ni se describe lo que el cliente no paga.
+    if (!view || !isVisible(req.scope, view.id)) {
+      return res.status(404).json({ error: `tool desconocida '${req.params.toolId}'` });
+    }
 
     const session = describeSession(req);
     const health = await probeMap().catch(() => ({}));
-    const { events } = await fetchEvents({ moduleId: view.id, limit: 25 }).catch(() => ({ events: [] }));
+    const { events } = await fetchEvents({ moduleId: view.id, limit: 25, tenant: req.scope.tenant })
+      .catch(() => ({ events: [] }));
 
     return res.json({
       tool: {
@@ -131,7 +165,10 @@ export async function getToolDetail (req, res, next) {
 
 export async function getHealth (req, res, next) {
   try {
-    const health = await probeMap();
+    const all = await probeMap();
+    const health = Object.fromEntries(
+      Object.entries(all).filter(([toolId]) => isVisible(req.scope, toolId))
+    );
     res.set("cache-control", "no-store");
     return res.json({ checkedAt: new Date().toISOString(), health });
   } catch (error) {
@@ -142,11 +179,22 @@ export async function getHealth (req, res, next) {
 // Catalogo de eventos: quien produce y quien consume cada tipo. Ya se publica sin
 // key en /api/v1/catalog; aqui se sirve tambien para que el SPA hable con un solo
 // prefijo y un solo modo de autenticacion.
+//
+// Para un cliente se acota a los tipos que producen o consumen SUS tools, y los
+// productores/consumidores se recortan a las suyas.
 export function getCatalog (req, res, next) {
   try {
+    const scope = req.scope;
+    let events = buildEventCatalog();
+    if (!scope.global) {
+      const mine = (ids) => ids.filter((id) => scope.toolIds.has(id));
+      events = events
+        .map((entry) => ({ ...entry, producers: mine(entry.producers), consumers: mine(entry.consumers) }))
+        .filter((entry) => entry.producers.length > 0 || entry.consumers.length > 0);
+    }
     return res.json({
       standard: getEventStandard(),
-      events: buildEventCatalog(),
+      events,
     });
   } catch (error) {
     return next(error);
@@ -155,7 +203,7 @@ export function getCatalog (req, res, next) {
 
 export async function getSummary (req, res, next) {
   try {
-    return res.json(await summarize({ hours: req.query.hours }));
+    return res.json(await summarize({ hours: req.query.hours, tenant: req.scope.tenant }));
   } catch (error) {
     return next(error);
   }
@@ -173,6 +221,7 @@ export async function getRecentEvents (req, res, next) {
       severity,
       types,
       limit: limit || 50,
+      tenant: req.scope.tenant,
     });
     return res.json({ count: events.length, events });
   } catch (error) {
@@ -182,7 +231,10 @@ export async function getRecentEvents (req, res, next) {
 
 export async function getChain (req, res, next) {
   try {
-    const events = await fetchChain(req.params.correlationId);
+    // La cadena se acota a la organizacion, no a las tools contratadas: es la
+    // traza de SUS datos y debe verse completa.
+    const tenant = req.scope.global ? undefined : { organizationId: req.scope.organizationId };
+    const events = await fetchChain(req.params.correlationId, { tenant });
     return res.json({ correlation_id: req.params.correlationId, count: events.length, events });
   } catch (error) {
     return next(error);
@@ -199,15 +251,17 @@ export async function getChain (req, res, next) {
 export async function getAuditReport (req, res, next) {
   try {
     const { start, end } = req.query;
-    const deployed = listToolViews().filter((t) => t.kind !== "planned");
+    const deployed = visibleViews(req.scope).filter((t) => t.kind !== "planned");
+    const tenant = req.scope.tenant;
 
     const [evidence, ncChains] = await Promise.all([
-      evidenceByTool({ start, end }),
+      evidenceByTool({ start, end, tenant }),
       chainsInvolving({
         types: ["NC_CREATED", "NC_REQUIRES_8D", "DEFECT_FOUND", "OUT_OF_CONTROL_DETECTED"],
         start,
         end,
         limit: 25,
+        tenant,
       }),
     ]);
 
@@ -240,6 +294,7 @@ export async function getAuditReport (req, res, next) {
 
     return res.json({
       generatedAt: new Date().toISOString(),
+      organizationId: req.scope.organizationId,
       period: { start: start || null, end: end || null },
       standard: "ISO 9001:2015",
       coverage: {
@@ -250,6 +305,42 @@ export async function getAuditReport (req, res, next) {
       tools: rows,
       traceability: ncChains,
     });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// Organizaciones que puede elegir quien llama en el selector de la consola.
+//   cliente        -> las suyas (vienen en la sesion).
+//   equipo interno -> todas: las de Logto (si hay M2M) unidas a las que tienen
+//                     suscripciones, por si Logto no responde.
+let allOrganizationsCache = { at: 0, value: null };
+const ORGANIZATIONS_TTL_MS = 5 * 60 * 1000;
+
+export async function getOrganizations (req, res, next) {
+  try {
+    if (!req.scope.crossOrganization) {
+      return res.json({ organizations: req.session.organizations || [] });
+    }
+    if (!allOrganizationsCache.value || Date.now() - allOrganizationsCache.at > ORGANIZATIONS_TTL_MS) {
+      const byId = new Map();
+      if (managementConfigured()) {
+        try {
+          for (const org of await listAllOrganizations()) byId.set(org.id, org);
+        } catch (error) {
+          console.warn("[console] Logto no listo organizaciones:", error.message);
+        }
+      }
+      const { rows } = await pool.query("SELECT DISTINCT organization_id FROM subscriptions ORDER BY 1");
+      for (const { organization_id: id } of rows) {
+        if (!byId.has(id)) byId.set(id, { id, name: id });
+      }
+      allOrganizationsCache = {
+        at: Date.now(),
+        value: [...byId.values()].sort((a, b) => a.name.localeCompare(b.name)),
+      };
+    }
+    return res.json({ organizations: allOrganizationsCache.value });
   } catch (error) {
     return next(error);
   }

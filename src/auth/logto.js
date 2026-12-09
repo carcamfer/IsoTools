@@ -119,8 +119,28 @@ export async function userBelongsToOrganization (userId, organizationId) {
   return Array.isArray(orgs) && orgs.some((o) => o.id === organizationId);
 }
 
+// Organizaciones de un usuario, con nombre: `[{ id, name }]`. La consola lo usa
+// al iniciar sesion para que el selector muestre nombres y no ids opacos.
+export async function listUserOrganizations (userId) {
+  const orgs = await management('GET', `/users/${encodeURIComponent(userId)}/organizations`);
+  return Array.isArray(orgs) ? orgs.map((o) => ({ id: o.id, name: o.name || o.id })) : [];
+}
+
+// Todas las organizaciones del tenant (filtro del equipo interno en la consola).
+export async function listAllOrganizations ({ pageSize = 100 } = {}) {
+  const orgs = await management('GET', `/organizations?page=1&page_size=${pageSize}`);
+  return Array.isArray(orgs) ? orgs.map((o) => ({ id: o.id, name: o.name || o.id })) : [];
+}
+
+export function managementConfigured () {
+  return Boolean(process.env.LOGTO_M2M_APP_ID && process.env.LOGTO_M2M_APP_SECRET);
+}
+
 export default {
   requireLogto,
+  listUserOrganizations,
+  listAllOrganizations,
+  managementConfigured,
   verifyLogtoToken,
   createOrganization,
   addUsersToOrganization,

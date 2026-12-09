@@ -7,7 +7,7 @@
 // `/auth/callback` debe coincidir EXACTO con la URI permitida en el IdP.
 // -----------------------------------------------------------------------------
 import { Router } from 'express';
-import { authEnabled, gateway, describeSession } from '../auth/index.js';
+import { authEnabled, gateway, describeSession, canSelectOrganization } from '../auth/index.js';
 
 const router = Router();
 
@@ -34,5 +34,39 @@ router.use((req, res, next) => {
 router.get('/login', (req, res) => gateway.handleRoute(req, res, 'login'));
 router.get('/callback', (req, res) => gateway.handleRoute(req, res, 'callback'));
 router.get('/logout', (req, res) => gateway.handleRoute(req, res, 'logout'));
+
+// Cambia la organizacion activa de la sesion. Cuerpo: `{ "organizationId": "..." }`
+// (`null` = vista global, solo equipo interno).
+//
+// CSRF: la cookie es SameSite=Lax (no viaja en un POST cross-site) y ademas se
+// exige `application/json`, que un formulario HTML de otro sitio no puede enviar
+// sin preflight.
+const ORGANIZATION_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+router.post('/switch-organization', (req, res) => {
+  res.set('cache-control', 'no-store');
+  if (!req.session) {
+    return res.status(401).json({ error: 'authentication_required', login_url: '/auth/login' });
+  }
+  if (!req.is('application/json')) {
+    return res.status(415).json({ error: 'json_required' });
+  }
+
+  const raw = req.body?.organizationId;
+  const organizationId = raw === null || raw === '' ? null : raw;
+  if (organizationId !== null && (typeof organizationId !== 'string' || !ORGANIZATION_ID.test(organizationId))) {
+    return res.status(400).json({ error: 'invalid_organization_id' });
+  }
+  if (!canSelectOrganization(req.session, organizationId)) {
+    return res.status(403).json({ error: 'not_a_member_of_organization' });
+  }
+
+  const next = gateway.setActiveOrganization(req, res, organizationId);
+  if (!next) {
+    return res.status(401).json({ error: 'authentication_required', login_url: '/auth/login' });
+  }
+  req.session = next;
+  return res.json(describeSession(req));
+});
 
 export default router;

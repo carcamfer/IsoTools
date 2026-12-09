@@ -118,6 +118,43 @@ campo *no* se selle puede ser una decisión deliberada — escríbela en el cód
 **Los callers de servicio pasan intactos.** La saga que levanta una no conformidad
 no tiene humano detrás; su payload registra el proceso que la originó.
 
+## 4.1 Organizaciones: de qué cliente son los datos
+
+Cada empresa cliente es una **organización de Logto**. Al iniciar sesión se pide el
+scope `urn:logto:scope:organizations` (se agrega solo, aunque `OIDC_SCOPES` venga a
+mano) y la cookie guarda:
+
+```js
+{
+  sub, name, email, roles, exp,
+  organizations: [{ id: 'org_abc', name: 'org_abc' }],  // del ID token firmado
+  activeOrganizationId: 'org_abc'                       // la primera, por defecto
+}
+```
+
+Es **la misma forma** que la cookie de la consola del core, a propósito.
+
+`req.caller.organizationId` es la organización efectiva: la activa si es del
+usuario, si no la primera que tenga, y `null` si no pertenece a ninguna. **Filtra
+toda consulta de datos por ella** — los eventos del core traen la suya en
+`metadata.organization_id`, y lo que tú publiques debe llevarla igual:
+
+```js
+router.get('/api/ncs', requireCaller, async (req, res) => {
+  if (req.caller.kind === 'user' && !req.caller.organizationId) return res.json([]);
+  res.json(await repo.listNcs({ organizationId: req.caller.organizationId }));
+});
+```
+
+Si un usuario pertenece a varias, cámbiala con
+`gateway.setActiveOrganization(req, res, organizationId)`: solo acepta
+organizaciones que ya vienen en la sesión y no extiende el vencimiento. Expónla en
+un `POST` que exija `Content-Type: application/json` (ver
+`src/routes/authRoutes.js` del core, `/auth/switch-organization`).
+
+Qué tools tiene pagadas cada organización lo decide el core (tabla
+`subscriptions`); tu tool no necesita consultarlo para filtrar sus propios datos.
+
 ## 5. Probar sin IdP
 
 Sin `OIDC_ISSUER` tu servicio corre **abierto**, igual que antes de esta plantilla.
@@ -130,6 +167,7 @@ node -e "
 import('./src/auth/signed-value.js').then(({signValue}) => {
   console.log(signValue({
     sub:'u-1', name:'Ana Torres', roles:['QualityEngineer'],
+    organizations:[{id:'org_demo', name:'Demo'}], activeOrganizationId:'org_demo',
     exp: Math.floor(Date.now()/1000)+3600
   }, process.env.SESSION_SECRET));
 });"
@@ -178,6 +216,8 @@ certificada de tu stack —`authlib` en Python, `openid-connect` en Go,
 - [ ] `GET /api/...` sin cookie devuelve **`401` JSON**, no un `302`.
 - [ ] Con `OIDC_ISSUER` puesto y `SESSION_SECRET` borrado, el proceso **no arranca**.
 - [ ] Un usuario sin rol mapeado entra pero **no puede autorizar nada**.
+- [ ] Con una cookie de `org_a`, tu API **no devuelve** nada de `org_b`, y un
+      usuario sin organización recibe listas vacías.
 - [ ] Mandar `authorizedByRole: "QualityDirector"` en el body **no** concede nada.
 - [ ] Tu SPA y tu API salen por el **mismo origen** (no hay cabeceras CORS).
 - [ ] `ISOTOOLS_API_KEY` y `TOOL_API_KEY` **no aparecen** en el bundle del navegador.
