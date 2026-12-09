@@ -19,6 +19,10 @@
 //                      conectores (ERP/PLC -> Industrial Events). No sirve datos
 //                      del ERP: sirve el estado de la ingesta.
 //
+//   /billing/*         clientes de orcalabs.mx — `Authorization: Bearer` de Logto
+//                      (pfwk8f). Checkout de Stripe y suscripciones por organizacion.
+//   /webhooks/stripe   PUBLICO, autenticado por la firma de Stripe (cuerpo crudo).
+//
 //   /auth/*            handshake OIDC del dashboard (navegaciones, no API).
 //   /                  el SPA compilado, con fallback de history.
 //   /api/v1/health|ready  siempre abiertos: los usa el healthcheck del contenedor
@@ -38,6 +42,9 @@ import connectorsRouter from './routes/connectorRoutes.js';
 import { attachSession, authMode } from './auth/index.js';
 import { createSpaRouter } from './middleware/spa.js';
 import { startConnectors, stopConnectors } from './connectors/runtime.js';
+import { corsOrcaLabs } from './middleware/cors.js';
+import billingRouter from './routes/billingRoutes.js';
+import stripeWebhookRouter from './routes/stripeWebhookRoutes.js';
 
 const app = express();
 
@@ -45,8 +52,16 @@ const app = express();
 // (lo usa el rate limit cuando no hay API key).
 app.set('trust proxy', true);
 
-app.use(express.json({ limit: '1mb' }));
 app.use(morgan(config.logLevel));
+
+// CORS para https://orcalabs.mx y *.orcalabs.mx (incluye preflight OPTIONS).
+app.use(corsOrcaLabs);
+
+// El webhook de Stripe necesita el cuerpo CRUDO para verificar la firma: se monta
+// antes de express.json().
+app.use('/webhooks', stripeWebhookRouter);
+
+app.use(express.json({ limit: '1mb' }));
 
 // Resuelve la sesion una vez por request y la deja en `req.session`. No exige nada:
 // cada superficie decide despues si la necesita.
@@ -66,6 +81,9 @@ app.get('/api/v1/ready', async (req, res) => {
     res.status(503).json({ status: 'not_ready', error: err.message });
   }
 });
+
+// Cobros (Stripe) para clientes de orcalabs.mx, autenticados con Logto.
+app.use('/billing', billingRouter);
 
 // Handshake de identidad del dashboard.
 app.use('/auth', authRouter);

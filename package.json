@@ -32,10 +32,12 @@
     "dayjs": "^1.11.13",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
+    "jose": "^6.3.0",
     "morgan": "^1.10.0",
     "node-fetch": "^3.3.2",
     "openid-client": "^6.8.4",
     "pg": "^8.18.0",
+    "stripe": "^23.2.0",
     "uuid": "^9.0.1"
   },
   "devDependencies": {

@@ -25,6 +25,20 @@ const STATEMENTS = [
      stats        JSONB NOT NULL DEFAULT '{}'::jsonb,
      PRIMARY KEY (connector_id, pull_id)
    )`,
+  // Suscripciones de Stripe (una fila por organizacion + tool). Normalmente ya
+  // existe; esto solo la crea en una base nueva.
+  `CREATE TABLE IF NOT EXISTS subscriptions (
+     organization_id        TEXT NOT NULL,
+     tool_name              TEXT NOT NULL,
+     stripe_customer_id     TEXT,
+     stripe_subscription_id TEXT,
+     status                 TEXT NOT NULL,
+     current_period_end     TIMESTAMPTZ,
+     updated_at             TIMESTAMPTZ NOT NULL DEFAULT NOW()
+   )`,
+  // ON CONFLICT (organization_id, tool_name) del webhook necesita este indice.
+  "CREATE UNIQUE INDEX IF NOT EXISTS uq_subscriptions_org_tool ON subscriptions (organization_id, tool_name)",
+  "CREATE INDEX IF NOT EXISTS idx_subscriptions_stripe_subscription_id ON subscriptions (stripe_subscription_id)",
 ];
 
 // El indice unico se intenta aparte: si ya hay event_id duplicados de datos
