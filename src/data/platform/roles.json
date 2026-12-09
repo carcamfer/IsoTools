@@ -4,14 +4,16 @@
   "notes": [
     "El orden es la jerarquia: un usuario con varios roles se resuelve al primero que coincida (el mas fuerte). Es lo que se muestra como rol principal.",
     "`seesAllTools` solo concede VISIBILIDAD en el dashboard: poder abrir el mosaico de una tool. NO concede autoridad de dominio. Si un administrador de plataforma puede aprobar una especificacion lo decide la politica de esa tool a partir de los roles reales del usuario, nunca el dashboard.",
-    "Un rol del IdP que no este en esta lista se descarta: un rol desconocido jamas debe convertirse en una concesion por accidente."
+    "Un rol del IdP que no este en esta lista se descarta: un rol desconocido jamas debe convertirse en una concesion por accidente.",
+    "`crossOrganization` es la frontera entre clientes: quien lo tiene ve las tools y eventos de TODAS las organizaciones (con opcion de filtrar por una). Cualquier otro rol, incluido `seesAllTools`, queda acotado a su organizacion activa y a las tools que esa organizacion tiene pagadas."
   ],
   "roles": [
     {
       "id": "platform.admin",
       "label": "Administrador de plataforma",
-      "description": "Opera el core: catalogo, claves de API, despliegues y salud de las tools.",
-      "seesAllTools": true
+      "description": "Opera el core: catalogo, claves de API, despliegues y salud de las tools. Equipo interno de ORCA Labs: es el UNICO rol con vista entre organizaciones.",
+      "seesAllTools": true,
+      "crossOrganization": true
     },
     {
       "id": "platform.auditor",

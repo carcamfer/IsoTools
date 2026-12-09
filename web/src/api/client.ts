@@ -3,7 +3,9 @@ import type {
   Bootstrap,
   ChainStep,
   EventCatalogEntry,
+  Organization,
   PlatformEvent,
+  SessionInfo,
   Summary,
   ToolHealth,
   ToolView,
@@ -99,6 +101,27 @@ export const api = {
 
   catalog: () =>
     request<{ standard: unknown; events: EventCatalogEntry[] }>('/catalog'),
+
+  organizations: () => request<{ organizations: Organization[] }>('/organizations'),
+
+  /**
+   * Cambia la organizacion activa de la sesion (`null` = vista global, solo equipo
+   * interno). Vive en /auth, no en la consola: reescribe la cookie de sesion.
+   */
+  switchOrganization: async (organizationId: string | null): Promise<SessionInfo> => {
+    const response = await fetch('/auth/switch-organization', {
+      method: 'POST',
+      headers: { accept: 'application/json', 'content-type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ organizationId }),
+    });
+    const body = await response.json().catch(() => undefined);
+    if (!response.ok) {
+      const message = (body as { error?: string } | undefined)?.error ?? `HTTP ${response.status}`;
+      throw new ApiError(response.status, message, body);
+    }
+    return body as SessionInfo;
+  },
 
   auditReport: (params?: { start?: string; end?: string }) => {
     const query = new URLSearchParams();

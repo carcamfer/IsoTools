@@ -13,8 +13,9 @@ import {
   Search,
   Wrench,
 } from 'lucide-react';
-import type { AgentGroup, SessionInfo, ToolView } from '@/api/types';
+import type { AgentGroup, SessionInfo, Tenancy, ToolView } from '@/api/types';
 import { agentIcon } from './agent-icons';
+import { OrganizationSwitcher } from './OrganizationSwitcher';
 import { StatusDot } from './primitives';
 
 /**
@@ -44,7 +45,15 @@ const NAV = [
   { to: '/auditoria', label: 'Reporte de auditoria', icon: FileCheck2, end: false },
 ];
 
-export function Sidebar({ agents, session }: { agents: AgentGroup[]; session: SessionInfo }) {
+export function Sidebar({
+  agents,
+  session,
+  tenancy,
+}: {
+  agents: AgentGroup[];
+  session: SessionInfo;
+  tenancy: Tenancy;
+}) {
   const [filter, setFilter] = useState('');
   const location = useLocation();
 
@@ -101,6 +110,8 @@ export function Sidebar({ agents, session }: { agents: AgentGroup[]; session: Se
         </div>
       </div>
 
+      {session.mode === 'sso' && <OrganizationSwitcher tenancy={tenancy} />}
+
       <ul className="border-b border-border px-2 py-2">
         {NAV.map(({ to, label, icon: Icon, end }) => (
           <li key={to}>
@@ -140,7 +151,14 @@ export function Sidebar({ agents, session }: { agents: AgentGroup[]; session: Se
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2">
-        {groups.length === 0 ? (
+        {agents.length === 0 ? (
+          <p className="px-2 py-6 text-center text-2xs text-faint">
+            Sin herramientas contratadas.{' '}
+            <a href={tenancy.purchaseUrl} className="text-brass hover:underline">
+              Contratar
+            </a>
+          </p>
+        ) : groups.length === 0 ? (
           <p className="px-2 py-6 text-center text-2xs text-faint">Sin coincidencias</p>
         ) : (
           groups.map((group) => {

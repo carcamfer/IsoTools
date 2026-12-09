@@ -19,6 +19,8 @@ import {
   getRecentEvents,
   getChain,
   getAuditReport,
+  getOrganizations,
+  attachScope,
 } from "../controllers/consoleController.js";
 
 const router = Router();
@@ -26,6 +28,9 @@ const router = Router();
 // Toda la consola exige sesion. Con el SSO apagado hay una sesion sintetica de
 // desarrollo, asi que el repo sigue siendo usable sin IdP.
 router.use(requireSession);
+// Y todo se acota a la organizacion activa y a las tools que tiene pagadas (ver
+// tenancyService). El equipo interno (platform.admin) conserva la vista global.
+router.use(attachScope);
 
 router.get("/bootstrap", getBootstrap);
 router.get("/tools", getTools);
@@ -35,6 +40,7 @@ router.get("/catalog", getCatalog);
 router.get("/summary", getSummary);
 router.get("/events", getRecentEvents);
 router.get("/events/chain/:correlationId", getChain);
+router.get("/organizations", getOrganizations);
 
 // La evidencia de auditoria cruza TODAS las tools, incluidas las de equipos que no
 // son el tuyo. Se restringe a los roles que existen justamente para eso.

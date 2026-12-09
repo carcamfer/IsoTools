@@ -71,6 +71,34 @@ export interface SessionUser {
   roles: string[];
   role: string | null;
   seesAllTools: boolean;
+  /** Organizaciones (clientes) a las que pertenece, segun el ID token. */
+  organizations?: Organization[];
+  /** Organizacion activa. `null` = vista global (solo equipo interno) o sin organizacion. */
+  activeOrganizationId?: string | null;
+  /** Equipo interno (platform.admin): ve todas las organizaciones. */
+  crossOrganization?: boolean;
+}
+
+export interface Organization {
+  id: string;
+  name: string;
+}
+
+/**
+ * Alcance de lo que ve la sesion. Un cliente ve solo las tools que su organizacion
+ * tiene pagadas; el equipo interno ve todo, o una organizacion si la elige.
+ */
+export interface Tenancy {
+  scope: 'global' | 'organization';
+  crossOrganization: boolean;
+  activeOrganizationId: string | null;
+  organizations: Organization[];
+  /** Codigos contratados (cpa, gk, ...). `null` en la vista global. */
+  subscribedTools: string[] | null;
+  /** Sin organizacion o sin suscripciones vigentes: no hay nada que mostrar. */
+  empty: boolean;
+  /** A donde mandar a contratar. */
+  purchaseUrl: string;
 }
 
 export interface SessionInfo {
@@ -83,6 +111,7 @@ export interface SessionInfo {
 export interface Bootstrap {
   platform: { name: string; domain: string | null; authMode: 'sso' | 'open' };
   session: SessionInfo;
+  tenancy: Tenancy;
   agents: AgentGroup[];
   counts: { tools: number; federated: number; native: number; planned: number };
 }
@@ -149,6 +178,8 @@ export interface AuditReportRow {
 
 export interface AuditReport {
   generatedAt: string;
+  /** Organizacion del reporte; `null` = vista global. */
+  organizationId: string | null;
   period: { start: string | null; end: string | null };
   standard: string;
   coverage: { toolsDeployed: number; toolsWithEvidence: number; findings: string[] };

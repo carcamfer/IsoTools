@@ -15,14 +15,23 @@
 // -----------------------------------------------------------------------------
 import { resolveAuthConfig } from './oidc-config.js';
 import { createAuthGateway } from './auth-gateway.js';
-import { seesAllTools } from './role-mapping.js';
+import { crossesOrganizations, seesAllTools } from './role-mapping.js';
+import { listUserOrganizations, managementConfigured } from './logto.js';
 
 // Se resuelve al importar: si el SSO esta activado pero mal configurado, el
 // proceso muere aqui en vez de arrancar aparentando estar protegido.
 export const authConfig = resolveAuthConfig();
 export const authEnabled = authConfig !== null;
 export const authMode = authEnabled ? 'sso' : 'open';
-export const gateway = authEnabled ? createAuthGateway(authConfig) : null;
+export const gateway = authEnabled
+  ? createAuthGateway(authConfig, {
+      // Nombres de organizacion para el selector de la consola. Sin M2M de Logto
+      // configurado, el selector muestra ids: funciona igual, se ve peor.
+      describeOrganizations: managementConfigured()
+        ? (sub) => listUserOrganizations(sub)
+        : undefined
+    })
+  : null;
 
 // Identidad sintetica de desarrollo local (SSO apagado). No concede autoridad de
 // dominio en ninguna tool: solo evita que el dashboard sea inusable sin IdP. El
@@ -32,8 +41,47 @@ const OPEN_MODE_SESSION = Object.freeze({
   name: 'Desarrollo local',
   email: undefined,
   roles: [],
+  organizations: [],
+  activeOrganizationId: null,
   exp: Number.MAX_SAFE_INTEGER
 });
+
+// ---- Organizaciones (multi-tenant) -------------------------------------------
+//
+// Cada cliente es una organizacion de Logto. La sesion trae las organizaciones a
+// las que pertenece el usuario y cual esta activa. Dos tipos de usuario:
+//
+//   cliente         -> SIEMPRE acotado a una organizacion suya. Si la cookie dice
+//                      otra cosa (o nada), se cae a la primera que tenga; sin
+//                      ninguna, no ve nada. Nunca cae a la vista global.
+//   equipo interno  -> rol con `crossOrganization` (platform.admin). Vista global
+//                      por defecto, con opcion de acotarse a cualquier organizacion.
+
+// True si la sesion cruza organizaciones (equipo interno, o modo abierto local).
+export function isCrossOrganization (session) {
+  if (!authEnabled) return true;
+  return crossesOrganizations(session?.roles || []);
+}
+
+// Organizacion efectiva de la sesion. `null` significa:
+//   - equipo interno -> vista global (sin filtro);
+//   - cliente        -> sin organizacion: no ve nada.
+export function resolveActiveOrganization (session) {
+  if (!session) return null;
+  const requested = session.activeOrganizationId || null;
+  if (isCrossOrganization(session)) return requested;
+  const memberships = session.organizations || [];
+  if (requested && memberships.some((o) => o.id === requested)) return requested;
+  return memberships[0]?.id ?? null;
+}
+
+// Si la sesion puede pasar a `organizationId` (`null` = vista global).
+export function canSelectOrganization (session, organizationId) {
+  if (!session) return false;
+  if (isCrossOrganization(session)) return true;
+  if (organizationId === null) return false;
+  return (session.organizations || []).some((o) => o.id === organizationId);
+}
 
 // Deja `req.session` puesta cuando hay sesion valida y sigue siempre. Los
 // endpoints deciden despues si la exigen.
@@ -88,7 +136,10 @@ export function describeSession (req) {
       email: req.session.email,
       roles: req.session.roles,
       role: req.session.roles[0] || null,
-      seesAllTools: !authEnabled || seesAllTools(req.session.roles || [])
+      seesAllTools: !authEnabled || seesAllTools(req.session.roles || []),
+      organizations: req.session.organizations || [],
+      activeOrganizationId: resolveActiveOrganization(req.session),
+      crossOrganization: isCrossOrganization(req.session)
     }
   };
 }
@@ -102,5 +153,8 @@ export default {
   requireSession,
   requireBrowserSession,
   requireRole,
-  describeSession
+  describeSession,
+  isCrossOrganization,
+  resolveActiveOrganization,
+  canSelectOrganization
 };

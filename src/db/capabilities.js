@@ -10,6 +10,10 @@ export const capabilities = {
   hasSeq: false,
   // Indice UNIQUE sobre event_id -> habilita ingesta idempotente (ON CONFLICT).
   hasEventIdUnique: false,
+  // Columna `organization_id` en industrial_events (multi-tenant). Sin ella la
+  // ingesta no la escribe y la consola de un cliente NO muestra eventos (falla
+  // cerrada: nunca se le ensena lo de otra organizacion).
+  hasOrganizationId: false,
 };
 
 export default capabilities;

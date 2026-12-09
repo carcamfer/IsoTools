@@ -33,6 +33,9 @@ CREATE TABLE IF NOT EXISTS industrial_events (
 ALTER TABLE industrial_events ADD COLUMN IF NOT EXISTS correlation_id TEXT;
 ALTER TABLE industrial_events ADD COLUMN IF NOT EXISTS causation_id TEXT;
 ALTER TABLE industrial_events ADD COLUMN IF NOT EXISTS seq BIGINT GENERATED ALWAYS AS IDENTITY;
+-- organization_id: organizacion (cliente, Logto) duena del evento. Se copia de
+-- metadata.organization_id al ingerir; la consola filtra por ella.
+ALTER TABLE industrial_events ADD COLUMN IF NOT EXISTS organization_id TEXT;
 
 -- Ingesta idempotente: un mismo event_id reintentado no crea filas duplicadas
 -- (el productor usa el id de su outbox como event_id). ON CONFLICT lo apoya.
@@ -46,6 +49,7 @@ CREATE INDEX IF NOT EXISTS idx_industrial_events_seq ON industrial_events (seq);
 -- Sostiene /events/latest y el filtro por tipo con cursor (latest-per-type).
 CREATE INDEX IF NOT EXISTS idx_industrial_events_type_seq ON industrial_events (event_type, seq DESC);
 CREATE INDEX IF NOT EXISTS idx_industrial_events_module_seq ON industrial_events (module_id, seq DESC);
+CREATE INDEX IF NOT EXISTS idx_industrial_events_org_seq ON industrial_events (organization_id, seq DESC);
 
 -- Estado del plano de conectores (ERP/PLC -> Industrial Events): un renglon por
 -- recurso sondeado, con su cursor de lectura incremental y el resultado del

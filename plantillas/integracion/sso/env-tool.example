@@ -39,6 +39,10 @@ OIDC_REDIRECT_URI=https://<tu-subdominio>.<dominio>/auth/callback
 OIDC_POST_LOGOUT_REDIRECT_URI=https://<dominio>/
 
 OIDC_SCOPES=openid profile email roles
+# Organizaciones (clientes). Se agrega solo al scope aunque OIDC_SCOPES no lo
+# traiga; deja la variable vacia (OIDC_ORGANIZATIONS_SCOPE=) para desactivarlo.
+# OIDC_ORGANIZATIONS_SCOPE=urn:logto:scope:organizations
+# OIDC_ORGANIZATIONS_CLAIM=organizations
 # Algunos proveedores publican los roles en `groups` en vez de `roles`.
 OIDC_ROLES_CLAIM=roles
 
