@@ -17,7 +17,7 @@ import { fetchRows } from './httpSource.js';
 import { mapRow, matches, resolveTemplate } from './mapping.js';
 import { buildEvent, deterministicEventId, publishEvent } from './publish.js';
 import { getState, saveState, ensureConnectorStateSchema, listStates } from '../db/connectorState.js';
-import { loadConnectors, getConnector } from './registry.js';
+import { loadConnectors, getConnector, connectorOrganization } from './registry.js';
 
 // Estado en vivo del planificador (lo expone GET /api/v1/connectors).
 const runtime = new Map(); // connectorId -> { running, lastRun, lastResult, failures, timer }
@@ -46,6 +46,15 @@ function advanceCursor (rows, spec, previous) {
   return max;
 }
 
+// Sella la organizacion del conector en la metadata del evento. Va DESPUES de la
+// plantilla para que un emit no pueda publicar a nombre de otra organizacion.
+// Los eventos que dispara el bus heredan la metadata, asi que toda la cadena
+// queda en la misma organizacion.
+function ownedMetadata (connector, metadata) {
+  const organizationId = connectorOrganization(connector);
+  return organizationId ? { ...metadata, organization_id: organizationId } : metadata;
+}
+
 // Convierte UN pull en la lista de eventos IES que le corresponden.
 function buildEventsForPull (connector, pull, rows, { cursor, now }) {
   const params = { ...(connector.params || {}), ...(pull.params || {}) };
@@ -68,7 +77,7 @@ function buildEventsForPull (connector, pull, rows, { cursor, now }) {
         asset,
         event: emit.event,
         data: resolveTemplate(emit.data || {}, ctx),
-        metadata: resolveTemplate(emit.metadata || connector.metadata || {}, ctx)
+        metadata: ownedMetadata(connector, resolveTemplate(emit.metadata || connector.metadata || {}, ctx))
       }));
       return;
     }
@@ -89,7 +98,7 @@ function buildEventsForPull (connector, pull, rows, { cursor, now }) {
           severity: resolveTemplate(emit.event.severity, ctx)
         },
         data: resolveTemplate(emit.data || {}, ctx),
-        metadata: resolveTemplate(emit.metadata || connector.metadata || {}, ctx)
+        metadata: ownedMetadata(connector, resolveTemplate(emit.metadata || connector.metadata || {}, ctx))
       }));
     }
   });

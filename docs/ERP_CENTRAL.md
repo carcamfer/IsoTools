@@ -340,6 +340,8 @@ PLCs **no requiere escribir código**, solo otro archivo en `src/data/connectors
 {
   "id": "erp_microsip",
   "enabled": true,
+  "organizationId": "3751swpd4m1z",          // organización (Logto) dueña de esta planta
+  "organizationIdEnv": "ERP_ORGANIZATION_ID", // si la variable existe, gana sobre el JSON
   "intervalMs": 60000,                       // cada cuánto sondea
   "module": { "id": "erp_connector", "version": "1.0.0" },
   "source": {
@@ -370,6 +372,23 @@ PLCs **no requiere escribir código**, solo otro archivo en `src/data/connectors
   }]
 }
 ```
+
+**Organización dueña**
+
+Un conector lee el ERP/PLC de **una** planta, y esa planta es de **un** cliente.
+`organizationId` (o la variable que nombre `organizationIdEnv`) se sella en
+`metadata.organization_id` de cada evento que publica, **después** de las
+plantillas, así que un `emit` no puede publicar a nombre de otra organización. Las
+tools heredan la metadata del padre, de modo que toda la cadena queda en esa
+organización.
+
+En la consola, la organización dueña ve los eventos de su conector aunque el
+conector no sea una tool contratada. Las demás organizaciones no los ven, y la
+vista global del equipo interno los ve todos. Un conector sin `organizationId`
+publica eventos sin organización, que solo aparecen en la vista global.
+
+Los eventos publicados antes de asignar la organización se corrigen con
+`node scripts/asignarOrganizacionConector.js` (simula; `--aplicar` escribe).
 
 **Modos de emisión**
 

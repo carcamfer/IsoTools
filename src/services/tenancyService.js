@@ -17,6 +17,7 @@
 import pool from "../db/index.js";
 import { isCrossOrganization, resolveActiveOrganization } from "../auth/index.js";
 import { listToolViews } from "./deploymentService.js";
+import { connectorOrganization, loadConnectors } from "../connectors/registry.js";
 
 export const PURCHASE_URL = process.env.PURCHASE_URL?.trim() || "https://orcalabs.mx";
 
@@ -33,6 +34,19 @@ export async function activeToolCodes (organizationId) {
   return rows.map((r) => String(r.tool_name).toLowerCase());
 }
 
+// Modulos de los conectores (ERP/PLC) que son de `organizationId`. Sus eventos no
+// son una tool que se pague: son los datos de la planta del cliente, asi que la
+// organizacion duena los ve siempre y ninguna otra los ve nunca (el filtro por
+// organization_id sigue aplicando encima).
+export function ownedConnectorModules (organizationId, connectors = loadConnectors()) {
+  if (!organizationId) return [];
+  return [...new Set(
+    connectors
+      .filter((c) => connectorOrganization(c) === organizationId)
+      .map((c) => c.module.id)
+  )];
+}
+
 // Resuelve el alcance de `req.session`.
 //
 // Devuelve:
@@ -44,7 +58,7 @@ export async function activeToolCodes (organizationId) {
 //   empty           true = no hay nada que mostrar (cliente sin org o sin pagos)
 //
 // Si la base no responde, LANZA: para un cliente no hay fallback seguro.
-export async function resolveScope (session, { queryCodes = activeToolCodes } = {}) {
+export async function resolveScope (session, { queryCodes = activeToolCodes, connectors } = {}) {
   const crossOrganization = isCrossOrganization(session);
   const organizationId = resolveActiveOrganization(session);
 
@@ -66,7 +80,10 @@ export async function resolveScope (session, { queryCodes = activeToolCodes } = 
     organizationId,
     toolIds,
     billingCodes: [...codes].sort(),
-    tenant: { organizationId: organizationId || null, moduleIds: [...toolIds] },
+    tenant: {
+      organizationId: organizationId || null,
+      moduleIds: [...toolIds, ...ownedConnectorModules(organizationId, connectors)],
+    },
     empty: !organizationId || toolIds.size === 0,
   };
 }
@@ -89,4 +106,4 @@ export function describeScope (scope, session) {
   };
 }
 
-export default { resolveScope, isVisible, describeScope, activeToolCodes, PURCHASE_URL };
+export default { resolveScope, ownedConnectorModules, isVisible, describeScope, activeToolCodes, PURCHASE_URL };

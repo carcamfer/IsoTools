@@ -53,8 +53,17 @@ export function loadConnectors ({ reload = false } = {}) {
   return out;
 }
 
+// Organizacion (cliente) duena de un conector: `organizationId` en su JSON, o la
+// variable de entorno que nombre `organizationIdEnv` (la variable gana). Un
+// conector lee el ERP/PLC de UNA planta, y esa planta es de UN cliente.
+export function connectorOrganization (connector) {
+  const fromEnv = connector.organizationIdEnv ? process.env[connector.organizationIdEnv] : undefined;
+  const id = (fromEnv || connector.organizationId || '').trim();
+  return id || null;
+}
+
 export function getConnector (id) {
   return loadConnectors().find(c => c.id === id) || null;
 }
 
-export default { loadConnectors, getConnector };
+export default { loadConnectors, getConnector, connectorOrganization };

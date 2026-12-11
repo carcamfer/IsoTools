@@ -20,6 +20,8 @@ const { tenantWhere } = await import('./eventsService.js');
 const { listToolViews } = await import('./deploymentService.js');
 const { TOOL_PRODUCTS } = await import('./billingService.js');
 const capabilities = (await import('../db/capabilities.js')).default;
+const { ownedConnectorModules } = await import('./tenancyService.js');
+const { connectorOrganization } = await import('../connectors/registry.js');
 
 const client = (extra = {}) => ({
   sub: 'u1',
@@ -122,6 +124,41 @@ test('el filtro SQL falla cerrado sin columna organization_id', () => {
   assert.deepEqual(tenantWhere({ organizationId: 'orgA' }, p, 'e.'), ['e.organization_id = $2']);
   assert.deepEqual(tenantWhere({ organizationId: null }, p), ['FALSE']);
   assert.deepEqual(tenantWhere(undefined, p), []);
+});
+
+test('los eventos de un conector solo los ve la organizacion duena', async () => {
+  const connectors = [
+    { id: 'erpA', module: { id: 'erp_connector' }, organizationId: 'orgA' },
+    { id: 'plcB', module: { id: 'plc_connector' }, organizationId: 'orgB' },
+    { id: 'huerfano', module: { id: 'otro_connector' } }
+  ];
+  assert.deepEqual(ownedConnectorModules('orgA', connectors), ['erp_connector']);
+  assert.deepEqual(ownedConnectorModules(null, connectors), []);
+
+  const mine = await resolveScope(client(), { queryCodes: codes({ orgA: ['gk'] }), connectors });
+  assert.deepEqual(mine.tenant.moduleIds.sort(), ['erp_connector', 'generate_kpis']);
+  assert.equal(mine.tenant.organizationId, 'orgA');
+
+  // Otra empresa con su propio ERP no ve el de orgA (ni por modulo ni por organizacion).
+  const other = await resolveScope(
+    client({ organizations: [{ id: 'orgB', name: 'B' }], activeOrganizationId: 'orgB' }),
+    { queryCodes: codes({ orgB: ['gk'] }), connectors }
+  );
+  assert.deepEqual(other.tenant.moduleIds.sort(), ['generate_kpis', 'plc_connector']);
+  assert.equal(other.tenant.organizationId, 'orgB');
+
+  // Sin tools pagadas, tener un conector no saca a la organizacion del estado vacio.
+  const unpaid = await resolveScope(client(), { queryCodes: codes({}), connectors });
+  assert.equal(unpaid.empty, true);
+});
+
+test('la organizacion del conector sale del JSON o de su variable de entorno', () => {
+  assert.equal(connectorOrganization({ organizationId: ' orgA ' }), 'orgA');
+  assert.equal(connectorOrganization({}), null);
+  process.env.TEST_CONNECTOR_ORG = 'orgEnv';
+  assert.equal(connectorOrganization({ organizationId: 'orgA', organizationIdEnv: 'TEST_CONNECTOR_ORG' }), 'orgEnv');
+  Reflect.deleteProperty(process.env, 'TEST_CONNECTOR_ORG');
+  assert.equal(connectorOrganization({ organizationId: 'orgA', organizationIdEnv: 'TEST_CONNECTOR_ORG' }), 'orgA');
 });
 
 test('cada producto de Stripe corresponde a una tool registrada', () => {
