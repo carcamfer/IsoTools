@@ -34,12 +34,16 @@ tags: [comunicacion, CHART_POINTS_UPDATED]
     "characteristicId": "<CTQ>",
     "plotPoints": [],
     "ucl": 0, "lcl": 0, "centerLine": 0
-  }
+  },
+  "metadata": { "organization_id": "<de la organización del usuario/llave M2M que lo originó>" }
 }
 ```
 Los cinco campos del `data` son los `required` del `inputSchema` de
 [[../tools/detect_out_of_control_signals]] (`chartId`, `plotPoints`, `ucl`, `lcl`,
-`centerLine`). Si falta alguno, el evento llega inservible.
+`centerLine`). Si falta alguno, el evento llega inservible. **Desde 2026-12-11,
+`metadata.organization_id` también es obligatorio** (acuerdo de equipo, multi-empresa):
+`detect_out_of_control_signals` pone en cuarentena (no procesa, no publica nada) cualquier
+`CHART_POINTS_UPDATED` que llegue sin ese campo.
 
 ## Bitácora de la comunicación
 <!-- Cada cambio en el contrato entre estas dos tools se anota aquí.
