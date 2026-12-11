@@ -3,6 +3,8 @@
   "name": "ERP Microsip (gateway edge en planta)",
   "description": "Lee inventario y ventas del ERP local via app.py y los publica en Industrial Events con el estandar ORCA. Las Tools NO hablan con el ERP: reciben estos eventos por el Communication Router.",
   "enabled": true,
+  "organizationId": "3751swpd4m1z",
+  "organizationIdEnv": "ERP_ORGANIZATION_ID",
   "intervalMs": 60000,
   "module": {
     "id": "erp_connector",

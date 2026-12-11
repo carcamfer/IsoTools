@@ -3,6 +3,8 @@
   "name": "ERP Microsip — cierre de ventas (horario)",
   "description": "Corte del periodo de ventas ya terminado. Va en su propio conector porque `intervalMs` es por conector, no por pull: el resto de los pulls del ERP necesitan 60s y este no. Corre cada hora en lugar de cada 24h a proposito: la clave de negocio es el periodo, asi que el primer ciclo despues de medianoche publica el cierre del dia anterior y los 23 siguientes salen como duplicados. Eso lo hace auto-reparable — un redeploy no se salta un dia.",
   "enabled": true,
+  "organizationId": "3751swpd4m1z",
+  "organizationIdEnv": "ERP_ORGANIZATION_ID",
   "intervalMs": 3600000,
   "module": {
     "id": "erp_connector",
