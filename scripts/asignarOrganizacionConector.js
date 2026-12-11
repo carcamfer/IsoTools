@@ -41,7 +41,7 @@ const COUNT = `
 
 const UPDATE = `
   UPDATE industrial_events
-     SET organization_id = $2,
+     SET organization_id = $2::text,
          metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('organization_id', $2::text)
    WHERE correlation_id = ANY($1)
      AND organization_id IS NULL`;
