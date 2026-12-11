@@ -36,3 +36,4 @@ Aplica reglas de Nelson y Western Electric para detectar patrones especiales de 
 <!-- Anota aquí cada cambio de contrato/lógica que pueda afectar a otras tools.
      Formato sugerido:  - [YYYY-MM-DD] (tu-nombre) qué cambió y a quién afecta -->
 - [2026-06-28] (auto) nota inicial generada desde la configuración.
+- [2026-12-11] (Rumbar) soporte multi-empresa: `CHART_POINTS_UPDATED` sin `metadata.organization_id` se pone en cuarentena (no se procesa ni publica); lo que esta tool produce propaga ese campo del evento consumido. Confirmado en vivo contra producción.
